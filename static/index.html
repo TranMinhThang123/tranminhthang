@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Techcombank Recruitment AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --red: #CC2229;
+  --red-dark: #a61b21;
+  --red-light: #fdf2f2;
+  --gray-50: #f9fafb;
+  --gray-100: #f3f4f6;
+  --gray-200: #e5e7eb;
+  --gray-400: #9ca3af;
+  --gray-600: #4b5563;
+  --gray-800: #1f2937;
+  --green: #16a34a;
+  --green-light: #f0fdf4;
+  --yellow: #d97706;
+  --yellow-light: #fffbeb;
+  --blue: #2563eb;
+  --blue-light: #eff6ff;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.05);
+  --shadow-md: 0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.05);
+  --radius: 10px;
+  --sidebar-w: 240px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; background: var(--gray-50); color: var(--gray-800); min-height: 100vh; display: flex; }
+
+/* ── Sidebar ─────────────────────────────────────────────── */
+#sidebar {
+  width: var(--sidebar-w);
+  min-height: 100vh;
+  background: #fff;
+  border-right: 1px solid var(--gray-200);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  left: 0; top: 0;
+  z-index: 100;
+}
+.sidebar-logo {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid var(--gray-200);
+}
+.sidebar-logo .brand { font-size: 13px; font-weight: 600; color: var(--red); letter-spacing: .5px; text-transform: uppercase; }
+.sidebar-logo h1 { font-size: 16px; font-weight: 700; color: var(--gray-800); margin-top: 4px; line-height: 1.3; }
+
+.sidebar-status { padding: 16px 20px; border-bottom: 1px solid var(--gray-200); }
+.status-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 500; padding: 4px 10px;
+  border-radius: 20px; margin-bottom: 6px; width: 100%;
+}
+.pill-running  { background: var(--yellow-light); color: var(--yellow); }
+.pill-done     { background: var(--green-light);  color: var(--green); }
+.pill-hidden   { display: none; }
+
+nav { padding: 12px 12px; flex: 1; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 8px; cursor: pointer;
+  font-size: 14px; font-weight: 500; color: var(--gray-600);
+  transition: all .15s; margin-bottom: 2px; user-select: none;
+}
+.nav-item:hover { background: var(--gray-100); color: var(--gray-800); }
+.nav-item.active { background: var(--red-light); color: var(--red); }
+.nav-icon { font-size: 18px; width: 24px; text-align: center; }
+
+.sidebar-footer { padding: 16px 20px; border-top: 1px solid var(--gray-200); font-size: 11px; color: var(--gray-400); line-height: 1.6; }
+
+/* ── Main content ────────────────────────────────────────── */
+#main {
+  margin-left: var(--sidebar-w);
+  flex: 1; padding: 32px 36px;
+  max-width: 900px;
+}
+.page { display: none; }
+.page.active { display: block; }
+
+h2 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+.page-caption { font-size: 14px; color: var(--gray-600); margin-bottom: 28px; }
+
+/* ── Card ────────────────────────────────────────────────── */
+.card {
+  background: #fff; border: 1px solid var(--gray-200);
+  border-radius: var(--radius); padding: 24px;
+  box-shadow: var(--shadow); margin-bottom: 16px;
+}
+
+/* ── Form elements ───────────────────────────────────────── */
+.field { margin-bottom: 20px; }
+label { display: block; font-size: 13px; font-weight: 600; color: var(--gray-800); margin-bottom: 6px; }
+input[type=text], input[type=email], input[type=password], input[type=number], textarea, select {
+  width: 100%; padding: 9px 12px; border: 1px solid var(--gray-200);
+  border-radius: 8px; font-size: 14px; font-family: inherit;
+  color: var(--gray-800); background: #fff; outline: none;
+  transition: border-color .15s;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--red); box-shadow: 0 0 0 3px rgba(204,34,41,.1); }
+input[type=range] { width: 100%; accent-color: var(--red); }
+textarea { resize: vertical; min-height: 140px; }
+
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.row.three { grid-template-columns: 2fr 1fr 1fr; }
+
+.toggle-row { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+.toggle { position: relative; width: 42px; height: 24px; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.slider-toggle {
+  position: absolute; inset: 0; background: var(--gray-200);
+  border-radius: 12px; cursor: pointer; transition: .2s;
+}
+.toggle input:checked + .slider-toggle { background: var(--red); }
+.slider-toggle::before {
+  content: ''; position: absolute; width: 18px; height: 18px;
+  left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: .2s;
+}
+.toggle input:checked + .slider-toggle::before { transform: translateX(18px); }
+.toggle-label { font-size: 14px; font-weight: 500; color: var(--gray-600); }
+
+/* ── Buttons ─────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 9px 20px; border-radius: 8px; font-size: 14px;
+  font-weight: 600; font-family: inherit; cursor: pointer;
+  border: none; transition: all .15s; text-decoration: none;
+}
+.btn-primary { background: var(--red); color: #fff; }
+.btn-primary:hover { background: var(--red-dark); }
+.btn-primary:disabled { opacity: .45; cursor: not-allowed; }
+.btn-outline { background: #fff; color: var(--gray-800); border: 1px solid var(--gray-200); }
+.btn-outline:hover { background: var(--gray-50); border-color: var(--gray-400); }
+.btn-sm { padding: 6px 14px; font-size: 13px; }
+.btn-green { background: var(--green); color: #fff; }
+.btn-green:hover { background: #15803d; }
+
+/* ── Progress bar ────────────────────────────────────────── */
+.progress-wrap { background: var(--gray-100); border-radius: 6px; height: 8px; overflow: hidden; margin: 8px 0; }
+.progress-bar {
+  height: 100%; background: var(--red); border-radius: 6px;
+  transition: width .4s ease; min-width: 0;
+}
+.progress-bar.done { background: var(--green); }
+.progress-bar.animated {
+  background: linear-gradient(90deg, var(--red) 40%, #e8626a 50%, var(--red) 60%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+}
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+/* ── Task cards ──────────────────────────────────────────── */
+.task-card {
+  background: #fff; border: 1px solid var(--gray-200); border-radius: var(--radius);
+  margin-bottom: 12px; overflow: hidden; box-shadow: var(--shadow);
+}
+.task-header {
+  padding: 14px 18px; display: flex; align-items: center; gap: 12px;
+  cursor: pointer; user-select: none;
+}
+.task-header:hover { background: var(--gray-50); }
+.task-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: 20px; font-size: 12px; font-weight: 600;
+  white-space: nowrap;
+}
+.badge-running  { background: var(--yellow-light); color: var(--yellow); }
+.badge-completed{ background: var(--green-light);  color: var(--green); }
+.badge-error    { background: #fef2f2; color: #dc2626; }
+.badge-otp      { background: #eff6ff; color: #1d4ed8; }
+.otp-panel { background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 8px; padding: 14px 16px; margin-top: 12px; }
+.otp-title { font-size: 13px; font-weight: 600; color: #1d4ed8; margin-bottom: 10px; }
+.otp-row   { display: flex; gap: 8px; align-items: center; }
+.otp-input { flex: 1; padding: 8px 12px; border: 1.5px solid #93c5fd; border-radius: 6px; font-size: 16px; letter-spacing: 4px; font-weight: 600; text-align: center; outline: none; }
+.otp-input:focus { border-color: #2563eb; }
+.log-line-warn { color: #b45309; }
+.task-keyword   { font-size: 15px; font-weight: 600; flex: 1; }
+.task-meta      { font-size: 12px; color: var(--gray-400); }
+.task-chevron   { color: var(--gray-400); font-size: 12px; transition: transform .2s; }
+.task-card.open .task-chevron { transform: rotate(180deg); }
+.task-body      { padding: 0 18px 16px; display: none; }
+.task-card.open .task-body { display: block; }
+.task-stats     { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin: 12px 0; }
+.stat-box       { background: var(--gray-50); border-radius: 8px; padding: 10px 14px; }
+.stat-label     { font-size: 11px; color: var(--gray-400); font-weight: 500; margin-bottom: 2px; }
+.stat-value     { font-size: 20px; font-weight: 700; color: var(--gray-800); }
+.task-log {
+  background: #0f172a; color: #94a3b8; border-radius: 8px;
+  padding: 12px 14px; font-family: 'Courier New', monospace; font-size: 12px;
+  max-height: 160px; overflow-y: auto; line-height: 1.7; margin-top: 12px;
+}
+.log-line-ok  { color: #4ade80; }
+.log-line-err { color: #f87171; }
+
+/* ── Results table ───────────────────────────────────────── */
+.results-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 20px; }
+.result-row {
+  border: 1px solid var(--gray-200); border-radius: var(--radius);
+  margin-bottom: 10px; overflow: hidden; background: #fff;
+}
+.result-top {
+  display: grid; grid-template-columns: 48px 1fr auto;
+  align-items: center; padding: 14px 16px; gap: 14px;
+}
+.result-rank {
+  width: 36px; height: 36px; background: var(--red); color: #fff;
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700;
+}
+.result-rank.gold   { background: #d97706; }
+.result-rank.silver { background: #9ca3af; }
+.result-rank.bronze { background: #b45309; }
+.result-name   { font-size: 15px; font-weight: 600; }
+.result-meta   { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
+.result-score  { text-align: right; }
+.score-big     { font-size: 26px; font-weight: 700; color: var(--gray-800); }
+.score-sub     { font-size: 11px; color: var(--gray-400); }
+.result-detail { padding: 0 16px 14px; border-top: 1px solid var(--gray-100); }
+.tag {
+  display: inline-block; padding: 2px 8px; border-radius: 4px;
+  font-size: 12px; font-weight: 500; margin: 2px;
+}
+.tag-green { background: var(--green-light); color: var(--green); }
+.tag-red   { background: #fef2f2; color: #dc2626; }
+.tag-gray  { background: var(--gray-100); color: var(--gray-600); }
+.cred-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600;
+}
+.cred-ACCEPT { background: var(--green-light); color: var(--green); }
+.cred-REVIEW { background: var(--yellow-light); color: var(--yellow); }
+.cred-SOFT_REJECT { background: #fef2f2; color: #dc2626; }
+
+/* ── JD tabs ─────────────────────────────────────────────── */
+.tab-bar { display: flex; border-bottom: 1px solid var(--gray-200); margin-bottom: 20px; }
+.tab-btn {
+  padding: 9px 18px; font-size: 14px; font-weight: 500; color: var(--gray-400);
+  border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent;
+  margin-bottom: -1px; font-family: inherit; transition: .15s;
+}
+.tab-btn.active { color: var(--red); border-bottom-color: var(--red); }
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+
+/* ── Upload zone ─────────────────────────────────────────── */
+.upload-zone {
+  border: 2px dashed var(--gray-200); border-radius: var(--radius);
+  padding: 32px; text-align: center; cursor: pointer;
+  transition: .15s; color: var(--gray-400);
+}
+.upload-zone:hover, .upload-zone.drag { border-color: var(--red); background: var(--red-light); color: var(--red); }
+.upload-zone .icon { font-size: 36px; margin-bottom: 8px; }
+.upload-zone p { font-size: 14px; font-weight: 500; }
+.upload-zone small { font-size: 12px; }
+#file-preview {
+  background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 8px;
+  padding: 10px 14px; font-size: 13px; color: var(--gray-600); margin-top: 10px;
+  display: none; max-height: 120px; overflow-y: auto; white-space: pre-wrap;
+}
+
+/* ── Toast ───────────────────────────────────────────────── */
+#toasts { position: fixed; bottom: 24px; right: 24px; z-index: 999; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  background: #fff; border: 1px solid var(--gray-200); border-radius: 10px;
+  padding: 12px 18px; font-size: 14px; box-shadow: var(--shadow-md);
+  display: flex; align-items: center; gap: 10px; min-width: 280px;
+  animation: slideIn .25s ease;
+}
+.toast.success { border-left: 4px solid var(--green); }
+.toast.error   { border-left: 4px solid #dc2626; }
+.toast.info    { border-left: 4px solid var(--blue); }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ── Empty state ─────────────────────────────────────────── */
+.empty {
+  text-align: center; padding: 60px 20px; color: var(--gray-400);
+}
+.empty .icon { font-size: 48px; margin-bottom: 12px; }
+.empty p { font-size: 15px; font-weight: 500; color: var(--gray-600); }
+.empty small { font-size: 13px; }
+
+.hint { font-size: 12px; color: var(--gray-400); margin-top: 4px; }
+.section-label { font-size: 12px; font-weight: 600; color: var(--gray-400); letter-spacing: .5px; text-transform: uppercase; margin-bottom: 12px; margin-top: 24px; }
+</style>
+</head>
+<body>
+
+<!-- ── Sidebar ──────────────────────────────────────────────────────────── -->
+<aside id="sidebar">
+  <div class="sidebar-logo">
+    <div class="brand">Techcombank</div>
+    <h1>Recruitment AI</h1>
+  </div>
+  <div class="sidebar-status">
+    <div class="status-pill pill-running pill-hidden" id="pill-running">🟡 <span id="pill-running-text"></span></div>
+    <div class="status-pill pill-done pill-hidden" id="pill-done">🟢 <span id="pill-done-text"></span></div>
+  </div>
+  <nav>
+    <div class="nav-item active" onclick="navigate('new-task')">
+      <span class="nav-icon">🔍</span> New Scrape Task
+    </div>
+    <div class="nav-item" onclick="navigate('monitor')">
+      <span class="nav-icon">📡</span> Monitor Tasks
+    </div>
+    <div class="nav-item" onclick="navigate('match')">
+      <span class="nav-icon">📊</span> Match Results
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    Part 1 — LinkedIn Scraper<br>
+    Part 2 — Job Matching Engine<br>
+    Part 3 — Credibility Filter
+  </div>
+</aside>
+
+<!-- ── Main ─────────────────────────────────────────────────────────────── -->
+<main id="main">
+
+  <!-- Page: New Task -->
+  <div class="page active" id="page-new-task">
+    <h2>New Scrape Task</h2>
+    <p class="page-caption">Enter a keyword and count. Scraping runs in the background — track progress in Monitor Tasks.</p>
+
+    <div class="card">
+      <div class="row three">
+        <div class="field">
+          <label>Search keyword</label>
+          <input type="text" id="kw" placeholder="e.g. Data Engineer, Risk Manager Vietnam">
+        </div>
+        <div class="field">
+          <label>Number of profiles</label>
+          <input type="number" id="cnt" value="10" min="1" max="100">
+        </div>
+        <div class="field" style="display:flex;align-items:flex-end;padding-bottom:0">
+          <div style="width:100%">
+            <div class="toggle-row" style="margin-bottom:0">
+              <label class="toggle">
+                <input type="checkbox" id="mock-toggle" checked onchange="toggleMockMode(this)">
+                <span class="slider-toggle"></span>
+              </label>
+              <span class="toggle-label">Mock mode</span>
+            </div>
+            <div class="hint">No LinkedIn needed</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="live-fields" style="display:none">
+        <div class="section-label">LinkedIn credentials</div>
+        <div class="row">
+          <div class="field">
+            <label>Email</label>
+            <input type="email" id="li-email" placeholder="you@email.com">
+          </div>
+          <div class="field">
+            <label>Password</label>
+            <input type="password" id="li-pass">
+          </div>
+        </div>
+        <div class="field">
+          <label>Proxy URL <span style="font-weight:400;color:var(--gray-400)">(optional)</span></label>
+          <input type="text" id="li-proxy" placeholder="http://user:pass@host:port">
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="start-btn" onclick="startTask()">
+        🚀 Start Scraping
+      </button>
+    </div>
+  </div>
+
+  <!-- Page: Monitor -->
+  <div class="page" id="page-monitor">
+    <h2>Monitor Tasks</h2>
+    <p class="page-caption">Tasks run in the background. This page auto-refreshes every 2 seconds.</p>
+    <div id="task-list">
+      <div class="empty">
+        <div class="icon">📭</div>
+        <p>No tasks yet</p>
+        <small>Go to <b>New Scrape Task</b> to start one</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Page: Match Results -->
+  <div class="page" id="page-match">
+    <h2>Match Results</h2>
+    <p class="page-caption">Select a completed scrape task, upload a JD, and run the pipeline.</p>
+
+    <div class="card">
+      <div class="field">
+        <label>Scrape task</label>
+        <select id="task-select" onchange="onTaskSelect()">
+          <option value="">— Select a completed task —</option>
+        </select>
+      </div>
+      <div id="task-summary" style="display:none" class="hint"></div>
+    </div>
+
+    <div class="card" id="jd-section" style="display:none">
+      <div class="section-label">Job Description</div>
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab('upload')">📁 Upload file</button>
+        <button class="tab-btn" onclick="switchTab('paste')">✏️ Paste text</button>
+      </div>
+      <div class="tab-pane active" id="tab-upload">
+        <div class="upload-zone" id="upload-zone" onclick="document.getElementById('jd-file').click()"
+             ondragover="event.preventDefault();this.classList.add('drag')"
+             ondragleave="this.classList.remove('drag')"
+             ondrop="handleDrop(event)">
+          <div class="icon">📄</div>
+          <p>Click to upload or drag & drop</p>
+          <small>Supports .docx and .txt</small>
+        </div>
+        <input type="file" id="jd-file" accept=".docx,.txt,.md" style="display:none" onchange="onFileSelect(this)">
+        <pre id="file-preview"></pre>
+      </div>
+      <div class="tab-pane" id="tab-paste">
+        <textarea id="jd-paste" placeholder="Job Title&#10;&#10;Key Responsibilities:&#10;- ...&#10;&#10;Required:&#10;- 5+ years experience in Data Engineering&#10;- Strong Python, Spark, Airflow"></textarea>
+      </div>
+    </div>
+
+    <div id="run-section" style="display:none">
+      <button class="btn btn-primary" onclick="runMatch()">⚡ Run Credibility Filter + Matching</button>
+    </div>
+
+    <div id="results-section" style="margin-top:24px; display:none">
+      <div class="results-stats" id="results-stats"></div>
+      <div id="results-list"></div>
+      <button class="btn btn-outline btn-sm" style="margin-top:8px" onclick="downloadCSV()">⬇️ Download CSV</button>
+    </div>
+  </div>
+
+</main>
+
+<!-- ── Toasts ─────────────────────────────────────────────────────────────── -->
+<div id="toasts"></div>
+
+<script>
+const API = '';  // same origin
+
+// ── State ─────────────────────────────────────────────────────────────────
+let tasks = {};                  // id → task object
+let notifiedTasks = new Set();   // task ids already toasted
+let pollInterval = null;
+let lastMatchResults = null;
+let jdFileData = null;           // { name, text }
+
+// ── Navigation ─────────────────────────────────────────────────────────────
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  event.currentTarget.classList.add('active');
+
+  if (page === 'monitor') refreshTasks();
+  if (page === 'match') populateTaskSelect();
+}
+
+// ── Toggle mock mode ───────────────────────────────────────────────────────
+function toggleMockMode(cb) {
+  document.getElementById('live-fields').style.display = cb.checked ? 'none' : 'block';
+}
+
+// ── Start task ─────────────────────────────────────────────────────────────
+async function startTask() {
+  const kw = document.getElementById('kw').value.trim();
+  const cnt = parseInt(document.getElementById('cnt').value) || 10;
+  const mock = document.getElementById('mock-toggle').checked;
+
+  if (!kw) { toast('Enter a keyword first', 'error'); return; }
+  if (!mock) {
+    const email = document.getElementById('li-email').value.trim();
+    const pass  = document.getElementById('li-pass').value;
+    if (!email || !pass) { toast('Email and password required for live mode', 'error'); return; }
+  }
+
+  const btn = document.getElementById('start-btn');
+  btn.disabled = true; btn.textContent = 'Starting…';
+
+  const fd = new FormData();
+  fd.append('keyword', kw);
+  fd.append('count', cnt);
+  fd.append('mock_mode', mock);
+  fd.append('email', document.getElementById('li-email')?.value || '');
+  fd.append('password', document.getElementById('li-pass')?.value || '');
+  fd.append('proxy', document.getElementById('li-proxy')?.value || '');
+
+  try {
+    const res = await fetch(API + '/api/tasks', { method: 'POST', body: fd });
+    const data = await res.json();
+    toast(`Task started for "${kw}"`, 'success');
+    btn.disabled = false; btn.textContent = '🚀 Start Scraping';
+    document.getElementById('kw').value = '';
+
+    // Auto-navigate to monitor
+    document.querySelectorAll('.nav-item')[1].click();
+  } catch(e) {
+    toast('Failed to start task: ' + e.message, 'error');
+    btn.disabled = false; btn.textContent = '🚀 Start Scraping';
+  }
+}
+
+// ── Fetch + render tasks ───────────────────────────────────────────────────
+async function refreshTasks() {
+  try {
+    const res = await fetch(API + '/api/tasks');
+    const list = await res.json();
+    tasks = {};
+    list.forEach(t => tasks[t.id] = t);
+    renderTasks(list);
+    updateSidebarStatus(list);
+    checkNotifications(list);
+  } catch(e) { /* ignore network hiccup */ }
+}
+
+function renderTasks(list) {
+  const el = document.getElementById('task-list');
+  if (!list.length) {
+    el.innerHTML = `<div class="empty"><div class="icon">📭</div><p>No tasks yet</p><small>Go to <b>New Scrape Task</b> to start one</small></div>`;
+    return;
+  }
+  // Sort: running first
+  list.sort((a,b) => (a.status !== 'running') - (b.status !== 'running'));
+  el.innerHTML = list.map(t => taskCard(t)).join('');
+}
+
+function taskCard(t) {
+  const pct = Math.round(t.progress / Math.max(t.total, 1) * 100);
+  const isOtp = t.status === 'awaiting_otp';
+  const badgeClass = { running: 'badge-running', completed: 'badge-completed', error: 'badge-error', awaiting_otp: 'badge-otp' }[t.status] || '';
+  const badgeText = { running: '🟡 Running', completed: '🟢 Completed', error: '🔴 Error', awaiting_otp: '🔐 OTP Required' }[t.status] || t.status;
+  const barClass = t.status === 'completed' ? 'done' : (t.status === 'running' || isOtp ? 'animated' : '');
+
+  const logHtml = t.logs.slice(-20).map(l => {
+    const cls = l.includes('ERROR') ? 'log-line-err' : l.includes('Done') || l.includes('Scraped') ? 'log-line-ok' : l.includes('OTP') || l.includes('verification') ? 'log-line-warn' : '';
+    return `<div class="${cls}">${escHtml(l)}</div>`;
+  }).join('');
+
+  const otpPanel = isOtp ? `
+    <div class="otp-panel">
+      <div class="otp-title">🔐 LinkedIn sent a verification code to your email/phone</div>
+      <div class="otp-row">
+        <input class="otp-input" id="otp-${t.id}" type="text" maxlength="8" placeholder="Enter code…" autocomplete="one-time-code">
+        <button class="btn btn-red btn-sm" onclick="submitOtp('${t.id}')">Submit</button>
+      </div>
+    </div>` : '';
+
+  const matchBtn = t.status === 'completed'
+    ? `<button class="btn btn-green btn-sm" style="margin-top:12px" onclick="goToMatch('${t.id}')">📊 Match JD against these profiles</button>`
+    : '';
+
+  const dlBtn = t.status === 'completed'
+    ? `<a class="btn btn-outline btn-sm" style="margin-top:8px;margin-left:8px" href="/api/tasks/${t.id}/download" download>⬇️ Download JSON</a>`
+    : '';
+
+  return `
+  <div class="task-card ${isOtp ? 'open' : ''}" id="tc-${t.id}">
+    <div class="task-header" onclick="toggleCard('${t.id}')">
+      <span class="task-badge ${badgeClass}">${badgeText}</span>
+      <span class="task-keyword">${escHtml(t.keyword)}</span>
+      <span class="task-meta">${t.mode} · ${t.started_at}</span>
+      <span class="task-chevron">▼</span>
+    </div>
+    <div class="task-body">
+      <div class="progress-wrap"><div class="progress-bar ${barClass}" style="width:${pct}%"></div></div>
+      <div class="task-stats">
+        <div class="stat-box"><div class="stat-label">Profiles</div><div class="stat-value">${t.progress}</div></div>
+        <div class="stat-box"><div class="stat-label">Target</div><div class="stat-value">${t.total}</div></div>
+        <div class="stat-box"><div class="stat-label">Progress</div><div class="stat-value">${pct}%</div></div>
+      </div>
+      ${t.status === 'error' ? `<div style="color:#dc2626;font-size:13px;margin-top:8px">❌ ${escHtml(t.error||'Unknown error')}</div>` : ''}
+      ${otpPanel}
+      <div class="task-log" id="log-${t.id}">${logHtml || '<div style="color:#475569">Waiting for logs…</div>'}</div>
+      ${matchBtn}${dlBtn}
+    </div>
+  </div>`;
+}
+
+async function submitOtp(tid) {
+  const input = document.getElementById('otp-' + tid);
+  const code = input ? input.value.trim() : '';
+  if (!code) { toast('Enter the OTP code first', 'error'); return; }
+  const fd = new FormData(); fd.append('code', code);
+  const r = await fetch(`/api/tasks/${tid}/otp`, { method: 'POST', body: fd });
+  if (r.ok) { toast('OTP submitted — continuing…', 'success'); }
+  else { toast('Failed to submit OTP', 'error'); }
+}
+
+function toggleCard(id) {
+  const card = document.getElementById('tc-' + id);
+  const wasOpen = card.classList.contains('open');
+  document.querySelectorAll('.task-card.open').forEach(c => c.classList.remove('open'));
+  if (!wasOpen) {
+    card.classList.add('open');
+    const log = document.getElementById('log-' + id);
+    if (log) log.scrollTop = log.scrollHeight;
+  }
+}
+
+function updateSidebarStatus(list) {
+  const running = list.filter(t => t.status === 'running' || t.status === 'awaiting_otp').length;
+  const done    = list.filter(t => t.status === 'completed').length;
+
+  const pr = document.getElementById('pill-running');
+  const pd = document.getElementById('pill-done');
+  pr.classList.toggle('pill-hidden', running === 0);
+  pd.classList.toggle('pill-hidden', done === 0);
+  if (running) document.getElementById('pill-running-text').textContent = `${running} running`;
+  if (done)    document.getElementById('pill-done-text').textContent = `${done} completed`;
+}
+
+function checkNotifications(list) {
+  list.forEach(t => {
+    const key = `${t.id}:${t.status}`;
+    if (!notifiedTasks.has(key)) {
+      if (t.status === 'completed') {
+        toast(`✅ "${t.keyword}" complete — ${t.progress} profiles`, 'success');
+        notifiedTasks.add(key);
+      } else if (t.status === 'error') {
+        toast(`❌ "${t.keyword}" failed`, 'error');
+        notifiedTasks.add(key);
+      } else if (t.status === 'awaiting_otp') {
+        toast(`🔐 "${t.keyword}" — LinkedIn requires OTP verification`, 'warning');
+        notifiedTasks.add(key);
+      }
+    }
+  });
+}
+
+// ── Poll ───────────────────────────────────────────────────────────────────
+function startPolling() {
+  if (pollInterval) return;
+  pollInterval = setInterval(async () => {
+    await refreshTasks();
+    const anyRunning = Object.values(tasks).some(t => t.status === 'running');
+    if (!anyRunning) { clearInterval(pollInterval); pollInterval = null; }
+  }, 2000);
+}
+
+// Kick off polling immediately
+startPolling();
+
+// ── Match page ─────────────────────────────────────────────────────────────
+function populateTaskSelect() {
+  const sel = document.getElementById('task-select');
+  const completed = Object.values(tasks).filter(t => t.status === 'completed');
+  sel.innerHTML = '<option value="">— Select a completed task —</option>' +
+    completed.map(t => `<option value="${t.id}">${escHtml(t.keyword)} (${t.progress} profiles · ${t.started_at})</option>`).join('');
+
+  // If navigated here from Monitor via goToMatch
+  if (window._pendingTaskId) {
+    sel.value = window._pendingTaskId;
+    window._pendingTaskId = null;
+    onTaskSelect();
+  }
+}
+
+function onTaskSelect() {
+  const tid = document.getElementById('task-select').value;
+  const t = tasks[tid];
+  const sum = document.getElementById('task-summary');
+  const jdSec = document.getElementById('jd-section');
+  const runSec = document.getElementById('run-section');
+  document.getElementById('results-section').style.display = 'none';
+
+  if (t) {
+    sum.textContent = `Task ${t.id} · ${t.progress} profiles scraped · mode: ${t.mode}`;
+    sum.style.display = 'block';
+    jdSec.style.display = 'block';
+    runSec.style.display = 'block';
+  } else {
+    sum.style.display = 'none';
+    jdSec.style.display = 'none';
+    runSec.style.display = 'none';
+  }
+}
+
+function goToMatch(tid) {
+  window._pendingTaskId = tid;
+  document.querySelectorAll('.nav-item')[2].click();
+}
+
+// ── JD tabs ────────────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', (i===0 && name==='upload') || (i===1 && name==='paste')));
+  document.getElementById('tab-upload').classList.toggle('active', name === 'upload');
+  document.getElementById('tab-paste').classList.toggle('active', name === 'paste');
+}
+
+function onFileSelect(input) {
+  const file = input.files[0];
+  if (!file) return;
+  jdFileData = null;
+  const reader = new FileReader();
+  if (file.name.endsWith('.docx')) {
+    // For docx, we let the server parse it — store raw ArrayBuffer
+    jdFileData = { file };
+    document.getElementById('file-preview').style.display = 'block';
+    document.getElementById('file-preview').textContent = `📄 ${file.name} (will be parsed server-side)`;
+  } else {
+    reader.onload = e => {
+      const text = e.target.result;
+      jdFileData = { file };
+      const preview = document.getElementById('file-preview');
+      preview.style.display = 'block';
+      preview.textContent = text.substring(0, 400) + (text.length > 400 ? '\n…' : '');
+    };
+    reader.readAsText(file);
+  }
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file) {
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    const input = document.getElementById('jd-file');
+    input.files = dt.files;
+    onFileSelect(input);
+  }
+}
+
+// ── Run match ──────────────────────────────────────────────────────────────
+async function runMatch() {
+  const tid = document.getElementById('task-select').value;
+  if (!tid) { toast('Select a task first', 'error'); return; }
+
+  const pastedText = document.getElementById('jd-paste').value.trim();
+  const fileInput  = document.getElementById('jd-file');
+  const hasFile    = fileInput.files.length > 0;
+  const activeTab  = document.getElementById('tab-upload').classList.contains('active') ? 'upload' : 'paste';
+
+  if (activeTab === 'paste' && !pastedText) { toast('Paste some JD text first', 'error'); return; }
+  if (activeTab === 'upload' && !hasFile)   { toast('Upload a JD file first', 'error'); return; }
+
+  const btn = event.currentTarget;
+  btn.disabled = true; btn.textContent = 'Running…';
+
+  const fd = new FormData();
+  if (activeTab === 'paste') {
+    fd.append('jd_text', pastedText);
+  } else {
+    fd.append('jd_file', fileInput.files[0]);
+  }
+
+  try {
+    const res = await fetch(`${API}/api/tasks/${tid}/match`, { method: 'POST', body: fd });
+    if (!res.ok) { const err = await res.json(); throw new Error(err.detail || res.statusText); }
+    const data = await res.json();
+    lastMatchResults = data;
+    renderResults(data);
+    toast(`Matching complete — ${data.results.length} candidates shortlisted`, 'success');
+  } catch(e) {
+    toast('Error: ' + e.message, 'error');
+  }
+  btn.disabled = false; btn.textContent = '⚡ Run Credibility Filter + Matching';
+}
+
+function renderResults(data) {
+  const sec = document.getElementById('results-section');
+  sec.style.display = 'block';
+
+  // Stats
+  const s = data.stats;
+  document.getElementById('results-stats').innerHTML = `
+    <div class="stat-box"><div class="stat-label">Total profiles</div><div class="stat-value">${s.total}</div></div>
+    <div class="stat-box"><div class="stat-label">Passed credibility</div><div class="stat-value">${s.passed_credibility}</div></div>
+    <div class="stat-box"><div class="stat-label">Final shortlist</div><div class="stat-value">${s.shortlist}</div></div>
+  `;
+
+  if (!data.results.length) {
+    document.getElementById('results-list').innerHTML = `<div class="empty"><div class="icon">🔍</div><p>No candidates matched</p><small>Try a different JD or lower hard criteria</small></div>`;
+    return;
+  }
+
+  document.getElementById('results-list').innerHTML = data.results.map(r => {
+    const rankClass = r.rank === 1 ? 'gold' : r.rank === 2 ? 'silver' : r.rank === 3 ? 'bronze' : '';
+    const skillTags = r.skills_matched.map(s => `<span class="tag tag-green">✓ ${escHtml(s)}</span>`).join('');
+    const gapTags   = r.skill_gaps.map(s => `<span class="tag tag-red">✗ ${escHtml(s)}</span>`).join('');
+    const cred = r.credibility_verdict;
+    const credBadge = `<span class="cred-badge cred-${cred}">● ${cred} ${r.credibility_score}/100</span>`;
+    const scoreColor = r.score >= 70 ? '#16a34a' : r.score >= 50 ? '#d97706' : '#dc2626';
+    return `
+    <div class="result-row">
+      <div class="result-top">
+        <div class="result-rank ${rankClass}">#${r.rank}</div>
+        <div>
+          <div class="result-name">${escHtml(r.name)}</div>
+          <div class="result-meta">${credBadge}</div>
+        </div>
+        <div class="result-score">
+          <div class="score-big" style="color:${scoreColor}">${r.score}</div>
+          <div class="score-sub">/ 100</div>
+        </div>
+      </div>
+      <div class="result-detail">
+        ${skillTags ? `<div style="margin-bottom:4px">${skillTags}</div>` : ''}
+        ${gapTags   ? `<div>${gapTags}</div>` : ''}
+        ${r.narrative ? `<div style="margin-top:8px;font-size:13px;color:var(--gray-600)">${escHtml(r.narrative)}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function downloadCSV() {
+  if (!lastMatchResults) return;
+  const rows = [['rank','name','score','credibility','credibility_score','skills_matched','gaps']];
+  lastMatchResults.results.forEach(r => rows.push([
+    r.rank, r.name, r.score, r.credibility_verdict, r.credibility_score,
+    r.skills_matched.join('; '), r.skill_gaps.join('; ')
+  ]));
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a = Object.assign(document.createElement('a'), {
+    href: 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv),
+    download: 'match_results.csv',
+  });
+  a.click();
+}
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+function toast(msg, type = 'info') {
+  const icons = { success: '✅', error: '❌', info: 'ℹ️', warning: '🔐' };
+  const el = document.createElement('div');
+  el.className = `toast ${type === 'warning' ? 'info' : type}`;
+  el.innerHTML = `<span>${icons[type] || 'ℹ️'}</span><span>${escHtml(msg)}</span>`;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => el.remove(), type === 'warning' ? 8000 : 4000);
+}
+
+// ── Utils ──────────────────────────────────────────────────────────────────
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Restart polling when monitor page is visited ──────────────────────────
+const origNavigate = navigate;
+window.navigate = function(page) {
+  origNavigate.call(this, page);
+  if (page === 'monitor') startPolling();
+};
+</script>
+</body>
+</html>

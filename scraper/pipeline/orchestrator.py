@@ -1,0 +1,412 @@
+"""
+Main scraping orchestration pipeline.
+
+Coordinates all layers:
+1. Browser (stealth Playwright)
+2. Proxy rotation (geographic clustering)
+3. Human behavior simulation (delays, scrolling, mouse)
+4. Session management (breaks, rotation, health monitoring)
+5. Profile data extraction
+6. Data pipeline (validation, storage)
+"""
+
+from __future__ import annotations
+import asyncio
+import os
+import random
+from typing import Optional, Callable, Awaitable
+from loguru import logger
+
+from scraper.core.browser import StealthBrowser
+from scraper.core.proxy_manager import ProxyManager
+from scraper.behavior.human_simulator import SessionPlanner, think_pause, scroll_page_human
+from scraper.extractors.profile_extractor import ProfileExtractor
+from scraper.extractors.data_models import LinkedInProfile, SearchResult
+
+
+LINKEDIN_LOGIN_URL = "https://www.linkedin.com/login"
+LINKEDIN_SEARCH_URL = "https://www.linkedin.com/search/results/people/"
+
+
+class ScraperStatus:
+    """Track scraper health metrics."""
+
+    def __init__(self):
+        self.total_attempted = 0
+        self.total_success = 0
+        self.total_blocked = 0
+        self.total_sessions = 0
+        self.current_session_views = 0
+
+    @property
+    def success_rate(self) -> float:
+        if self.total_attempted == 0:
+            return 1.0
+        return self.total_success / self.total_attempted
+
+    def record_attempt(self, success: bool):
+        self.total_attempted += 1
+        if success:
+            self.total_success += 1
+        else:
+            self.total_blocked += 1
+
+
+class LinkedInScraper:
+    """
+    Production-grade LinkedIn scraper with full anti-detection stack.
+
+    Parameters:
+        keywords: list of search keywords (e.g., ["Data Scientist", "Risk Manager"])
+        max_profiles: max profiles to scrape per keyword
+        mock_mode: if True, uses mock data instead of real LinkedIn (for demo/testing)
+        email/password: LinkedIn credentials (used in live mode)
+        proxy_list: list of proxy configs (used in live mode)
+        chrome_profile_dir: path to real Chrome profile dir — bypasses all bot detection
+        otp_getter: async callback() → str that returns OTP code when checkpoint is hit
+    """
+
+    def __init__(
+        self,
+        keywords: list[str],
+        max_profiles: int = 20,
+        mock_mode: bool = True,
+        email: Optional[str] = None,
+        password: Optional[str] = None,
+        proxy_list: Optional[list[dict]] = None,
+        on_profile_scraped: Optional[Callable[[LinkedInProfile], Awaitable[None]]] = None,
+        chrome_profile_dir: Optional[str] = None,
+        otp_getter: Optional[Callable[[], Awaitable[str]]] = None,
+    ):
+        self.keywords = keywords
+        self.max_profiles = max_profiles
+        self.mock_mode = mock_mode
+        self.email = email or os.getenv("LINKEDIN_EMAIL", "")
+        self.password = password or os.getenv("LINKEDIN_PASSWORD", "")
+        self.on_profile_scraped = on_profile_scraped
+        self.chrome_profile_dir = chrome_profile_dir
+        self.otp_getter = otp_getter
+
+        self.proxy_manager = ProxyManager(proxy_list=proxy_list, mock_mode=mock_mode)
+        self.extractor = ProfileExtractor(mock_mode=mock_mode)
+        self.status = ScraperStatus()
+        self._results: list[LinkedInProfile] = []
+
+    async def run(self) -> list[SearchResult]:
+        """Run scraping for all keywords."""
+        results = []
+
+        for keyword in self.keywords:
+            logger.info(f"Starting scrape for keyword: '{keyword}'")
+            result = await self._scrape_keyword(keyword)
+            results.append(result)
+            logger.info(
+                f"Completed '{keyword}': {len(result.profiles)} profiles, "
+                f"success rate={self.status.success_rate:.1%}"
+            )
+
+            # Inter-keyword delay
+            if keyword != self.keywords[-1]:
+                await asyncio.sleep(random.uniform(10, 25))
+
+        return results
+
+    async def _scrape_keyword(self, keyword: str) -> SearchResult:
+        if self.mock_mode:
+            return await self._mock_scrape_keyword(keyword)
+
+        planner = SessionPlanner(max_profiles_per_session=30)
+        profiles: list[LinkedInProfile] = []
+
+        # Each LinkedIn account gets its own persistent browser profile.
+        # First run may need OTP; subsequent runs reuse saved browser state automatically.
+        email_slug = self.email.split("@")[0] if self.email else "default"
+        project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+        self._bot_profile_dir = os.path.abspath(
+            self.chrome_profile_dir or os.path.join(project_root, f".bot_profile_{email_slug}")
+        )
+        os.makedirs(self._bot_profile_dir, exist_ok=True)
+        logger.info(f"Using bot profile: {self._bot_profile_dir}")
+
+        async with StealthBrowser(
+            headless=False,
+            proxy=self.proxy_manager.get_playwright_proxy(),
+            user_data_dir=self._bot_profile_dir,
+        ) as browser:
+            page = await browser.new_page()
+
+            # Build search URL first — _login navigates there directly (cookie-first)
+            search_url = f"{LINKEDIN_SEARCH_URL}?keywords={keyword.replace(' ', '%20')}"
+            logged_in = await self._login(page, browser, search_url)
+            if not logged_in:
+                logger.error("Login failed, aborting scrape")
+                return SearchResult(query=keyword, keyword=keyword)
+
+            # After _login we're already on the search page (or were redirected back to it
+            # after credential login). Just wait for React to finish rendering.
+            if "linkedin.com/login" not in page.url and "search" not in page.url:
+                # After credential login we land on feed — navigate to search
+                await page.goto(search_url, wait_until="load", timeout=40000)
+            await asyncio.sleep(3)  # wait for React to render search cards
+            logger.info(f"Search page loaded: {page.url}")
+
+            # Extra wait + scroll to trigger lazy-load of result cards
+            await think_pause(page, 2, 4)
+
+            profile_urls = await self._collect_profile_urls(page, keyword)
+            logger.info(f"Found {len(profile_urls)} profile URLs for '{keyword}'")
+
+            for url in profile_urls[:self.max_profiles]:
+                if planner.should_end_session():
+                    await planner.take_break("session_limit_reached")
+                    planner = SessionPlanner(max_profiles_per_session=30)
+
+                # Check proxy rotation
+                self.proxy_manager.record_view()
+
+                try:
+                    await page.goto(url, wait_until="domcontentloaded", timeout=30000)
+                    await think_pause(page, 4.0, 10.0)
+                    await scroll_page_human(page, "down", random.randint(600, 1200))
+                    await think_pause(page, 5.0, 15.0)
+                    await scroll_page_human(page, "down", random.randint(400, 800))
+
+                    profile = await self.extractor.extract_profile(page, url, already_navigated=True)
+
+                    if profile:
+                        profiles.append(profile)
+                        self.status.record_attempt(True)
+                        self.proxy_manager.mark_current_success()
+                        planner.record_profile_view()
+
+                        if self.on_profile_scraped:
+                            await self.on_profile_scraped(profile)
+                    else:
+                        self.status.record_attempt(False)
+
+                except Exception as e:
+                    logger.warning(f"Error scraping {url}: {e}")
+                    self.status.record_attempt(False)
+                    if "429" in str(e) or "blocked" in str(e).lower():
+                        self.proxy_manager.mark_current_failure()
+
+                await planner.inter_profile_delay()
+
+        return SearchResult(
+            query=keyword,
+            keyword=keyword,
+            profiles=profiles,
+            total_found=len(profile_urls),
+            pages_scraped=1,
+        )
+
+    def _is_logged_in(self, url: str) -> bool:
+        """True only when the final URL is the actual feed/home page, not a redirect."""
+        from urllib.parse import urlparse
+        parsed = urlparse(url)
+        path = parsed.path.rstrip("/")
+        # Logged-in paths: /feed, /feed/..., /mynetwork, /jobs, /messaging
+        LOGGED_IN_PATHS = ("/feed", "/mynetwork", "/jobs", "/messaging", "/home")
+        return any(path == p or path.startswith(p + "/") for p in LOGGED_IN_PATHS)
+
+    async def _login(self, page, browser: StealthBrowser, search_url: str) -> bool:
+        """
+        Auth using persistent bot profile + cookie seed.
+
+        The bot profile (stored in .bot_profile_<email>/) persists full browser
+        state between runs: cookies, localStorage, IndexedDB. LinkedIn treats it
+        like a returning user — no OTP after the first verified session.
+
+        First run  → fresh profile → seed cookies from file → may get OTP once
+        Next runs  → profile has verified state → skip seed → no OTP ever again
+        """
+        try:
+            cookie_path = f".cookies_{self.email.split('@')[0]}.json"
+
+            # Only seed cookies on first run (when profile has no saved session yet).
+            # On subsequent runs, loading the old cookie file would OVERWRITE the
+            # newer verified session saved after OTP, breaking the "only once" guarantee.
+            # Playwright stores profile data in Default/ subdirectory (Chrome user data layout)
+            profile_default = os.path.join(self._bot_profile_dir, "Default")
+            profile_has_session = (
+                os.path.exists(os.path.join(profile_default, "Cookies")) or
+                os.path.exists(os.path.join(profile_default, "Preferences"))
+            )
+            if not profile_has_session:
+                await browser.load_cookies(cookie_path)
+                logger.info("Fresh bot profile — seeded with saved cookies")
+            else:
+                logger.info("Existing bot profile — using saved session from Default/Cookies")
+
+            logger.info(f"Navigating directly to search URL: {search_url}")
+            await page.goto(search_url, wait_until="load", timeout=40000)
+            await asyncio.sleep(3)  # wait for JS auth-check to complete
+
+            current_url = page.url
+            logger.info(f"URL after navigation: {current_url}")
+
+            # LinkedIn sometimes keeps search URL but overlays a login gate in the DOM
+            auth_gated = await page.locator(
+                '.authwall-join-form, .join-form, [data-test-modal-id="pd-login-modal"], '
+                'form[action*="login"], .base-sign-in-modal'
+            ).count() > 0
+
+            if auth_gated:
+                logger.warning("LinkedIn auth gate detected on search page (cookie not recognized)")
+            elif "linkedin.com/login" not in current_url and "checkpoint" not in current_url:
+                logger.info("Session valid — no login required")
+                return True
+
+            if "checkpoint" in current_url or "challenge" in current_url:
+                logger.warning("LinkedIn requires OTP verification")
+                if self.otp_getter:
+                    success = await self._handle_otp(page)
+                    if success:
+                        # Navigate to search after OTP success
+                        await page.goto(search_url, wait_until="load", timeout=40000)
+                        await asyncio.sleep(2)
+                    return success
+                logger.error("No otp_getter — cannot complete OTP. Profile will need manual verification.")
+                return False
+
+            # Redirected to login page or auth gate — attempt credential login
+            logger.info("Not authenticated, attempting credential login")
+            return await self._credential_login(page, search_url)
+
+        except Exception as e:
+            logger.error(f"Login error: {e}")
+            return False
+
+    async def _credential_login(self, page, search_url: str = "") -> bool:
+        """Credential login — only called when session cookie has fully expired."""
+        try:
+            await page.goto(LINKEDIN_LOGIN_URL, wait_until="domcontentloaded", timeout=20000)
+            await think_pause(page, 1, 2)
+
+            email_field = page.locator('input[autocomplete="username webauthn"]')
+            await email_field.wait_for(state="visible", timeout=10000)
+            await email_field.click()
+            await email_field.fill(self.email)
+            logger.info(f"Filled email: {self.email}")
+
+            await think_pause(page, 0.5, 1.2)
+
+            # Tab from email → password to avoid unstable password field selectors
+            await page.keyboard.press("Tab")
+            await asyncio.sleep(0.4)
+            await page.keyboard.type(self.password)
+            logger.info("Filled password")
+
+            await think_pause(page, 0.8, 1.5)
+            await page.get_by_role("button", name="Sign in", exact=True).click()
+            await asyncio.sleep(4)
+
+            logger.info(f"After submit, URL: {page.url}")
+
+            if "checkpoint" in page.url or "challenge" in page.url:
+                logger.warning("OTP required after credential login")
+                if self.otp_getter:
+                    success = await self._handle_otp(page)
+                    if success and search_url:
+                        await page.goto(search_url, wait_until="load", timeout=40000)
+                        await asyncio.sleep(2)
+                    return success
+                logger.error("No otp_getter — cannot complete OTP")
+                return False
+
+            if self._is_logged_in(page.url):
+                logger.info("Credential login successful")
+                if search_url:
+                    await page.goto(search_url, wait_until="load", timeout=40000)
+                    await asyncio.sleep(2)
+                return True
+
+            logger.error(f"Credential login failed, URL: {page.url}")
+            return False
+
+        except Exception as e:
+            logger.error(f"Credential login error: {e}")
+            return False
+
+    async def _handle_otp(self, page) -> bool:
+        """Wait for OTP code from otp_getter, fill it in, and submit.
+
+        After success, the persistent bot profile automatically retains the verified
+        session — no manual cookie saving needed, and no OTP on subsequent runs.
+        """
+        try:
+            logger.info("Waiting for OTP code from user...")
+            code = await self.otp_getter()  # blocks until user submits code via API
+            if not code:
+                logger.error("OTP getter returned empty code")
+                return False
+
+            # LinkedIn OTP input — try multiple selectors
+            otp_field = page.locator(
+                'input[name="pin"], input[autocomplete="one-time-code"], '
+                'input[id*="pin"], input[id*="otp"], input[type="number"]'
+            ).first
+            await otp_field.wait_for(state="visible", timeout=10000)
+            await otp_field.fill(code.strip())
+            await asyncio.sleep(0.5)
+
+            submit_btn = page.locator(
+                'button[type="submit"], button[data-litms-control-urn*="verify"], '
+                'button:has-text("Submit"), button:has-text("Verify")'
+            ).first
+            await submit_btn.click()
+            await asyncio.sleep(4)
+
+            logger.info(f"After OTP submit, URL: {page.url}")
+            if self._is_logged_in(page.url) or "search" in page.url or "feed" in page.url:
+                # Persistent profile saved this verified state — future runs won't need OTP
+                logger.info("OTP verified — bot profile now trusted, no OTP on next runs")
+                return True
+
+            logger.error(f"OTP verification failed, URL: {page.url}")
+            return False
+
+        except Exception as e:
+            logger.error(f"OTP handling error: {e}")
+            return False
+
+    async def _collect_profile_urls(self, page, keyword: str) -> list[str]:
+        urls = []
+        max_pages = 3
+
+        for page_num in range(1, max_pages + 1):
+            await asyncio.sleep(random.uniform(2, 5))
+            links = await page.query_selector_all('a[href*="/in/"]')
+            for link in links:
+                href = await link.get_attribute("href")
+                if not href or "/in/" not in href:
+                    continue
+                # Normalise to absolute URL
+                if href.startswith("/"):
+                    href = "https://www.linkedin.com" + href
+                clean_url = href.split("?")[0]
+                if clean_url not in urls:
+                    urls.append(clean_url)
+
+            # Try to go to next page
+            next_btn = await page.query_selector('button[aria-label="Next"]')
+            if next_btn and page_num < max_pages:
+                await next_btn.click()
+                await asyncio.sleep(random.uniform(3, 6))
+            else:
+                break
+
+        return urls
+
+    async def _mock_scrape_keyword(self, keyword: str) -> SearchResult:
+        """Return mock data for testing without real LinkedIn access."""
+        from evaluation.mock_data.profiles import generate_mock_profiles
+        profiles = generate_mock_profiles(keyword, count=self.max_profiles)
+        logger.info(f"[MOCK] Generated {len(profiles)} profiles for '{keyword}'")
+        return SearchResult(
+            query=keyword,
+            keyword=keyword,
+            profiles=profiles,
+            total_found=len(profiles),
+            pages_scraped=0,
+        )

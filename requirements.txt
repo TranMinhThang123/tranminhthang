@@ -1,0 +1,44 @@
+# Core
+python-dotenv>=1.0.0
+pydantic>=2.0.0
+fastapi>=0.110.0
+uvicorn>=0.29.0
+
+# Scraper
+playwright>=1.44.0
+playwright-stealth>=1.0.6
+fake-useragent>=1.5.0
+aiohttp>=3.9.0
+beautifulsoup4>=4.12.0
+redis>=5.0.0
+
+# NLP / ML
+sentence-transformers>=3.0.0
+transformers>=4.40.0
+torch>=2.2.0
+spacy>=3.7.0
+scikit-learn>=1.4.0
+numpy>=1.26.0
+faiss-cpu>=1.8.0
+
+# Explainability
+shap>=0.45.0
+
+# LLM
+anthropic>=0.30.0
+
+# Database
+sqlalchemy>=2.0.0
+psycopg2-binary>=2.9.0
+pymongo>=4.7.0
+
+# Demo / Evaluation
+python-multipart>=0.0.9
+pandas>=2.2.0
+
+# Utils
+httpx>=0.27.0
+tenacity>=8.3.0
+loguru>=0.7.0
+pytest>=8.2.0
+pytest-asyncio>=0.23.0
