@@ -407,10 +407,11 @@ class LinkedInScraper:
                 await asyncio.sleep(random.uniform(3, 6))
 
             # Scroll to trigger lazy-load of result cards
-            await page.evaluate("window.scrollTo(0, document.body.scrollHeight / 2)")
-            await asyncio.sleep(random.uniform(3, 6))
-            await page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-            await asyncio.sleep(random.uniform(3, 6))
+            for i in range(1, 3):
+                delay = random.uniform(3, 6)
+                logger.debug(f"Search page scroll {i}/2 — waiting {delay:.1f}s")
+                await scroll_page_human(page, "down", 1500)
+                await asyncio.sleep(delay)
 
             links = await page.query_selector_all('a[href*="/in/"]')
             page_urls = []
@@ -440,108 +441,151 @@ class LinkedInScraper:
         return urls
 
     async def _simulate_profile_interactions(self, page, profile_url: str) -> None:
-        """Simulate realistic human browsing actions on a LinkedIn profile.
-
-        Each action is probabilistic so the bot doesn't follow an identical
-        pattern on every profile. After navigating away, always returns to
-        the original profile URL.
-        """
+        """Simulate realistic human browsing actions on a LinkedIn profile."""
+        logger.debug("Human simulation: starting interactions")
         try:
             await self._interact_activity(page, profile_url)
             await self._interact_experience(page, profile_url)
             await self._interact_more_profiles(page, profile_url)
         except Exception as e:
-            logger.debug(f"Interaction simulation error (non-fatal): {e}")
+            logger.debug(f"Human simulation error (non-fatal): {e}")
             try:
                 if page.url != profile_url:
                     await page.goto(profile_url, wait_until="domcontentloaded", timeout=20000)
             except Exception:
                 pass
+        logger.debug("Human simulation: done")
 
     async def _interact_activity(self, page, profile_url: str) -> None:
         """60% chance: click Show all posts OR Show all comments, scroll, go back."""
-        if random.random() > 0.60:
+        roll = random.random()
+        if roll > 0.60:
+            logger.debug(f"Human simulation [activity]: skipped (roll={roll:.2f} > 0.60)")
             return
+        logger.debug("Human simulation [activity]: starting — looking for posts/comments button")
         try:
-            # Prefer "Show all posts", fall back to "Show all comments"
             btn = None
+            found_label = None
             for label in ('Show all posts', 'Show all comments'):
                 loc = page.locator(f'a[aria-label="{label}"]').first
                 if await loc.count() > 0:
                     btn = loc
+                    found_label = label
                     break
             if btn is None:
+                logger.debug("Human simulation [activity]: button not found, skipping")
                 return
 
+            logger.debug(f"Human simulation [activity]: clicking '{found_label}'")
             await btn.scroll_into_view_if_needed()
-            await think_pause(page, 0.8, 2.0)
+            delay = random.uniform(0.8, 2.0)
+            logger.debug(f"Human simulation [activity]: pre-click delay {delay:.1f}s")
+            await asyncio.sleep(delay)
             await btn.click()
             await page.wait_for_load_state("domcontentloaded", timeout=15000)
-            await think_pause(page, 1.5, 3.5)
-            await scroll_page_human(page, "down", random.randint(400, 900))
-            await think_pause(page, 1.0, 2.5)
-            logger.debug("Simulated: viewed activity section")
+            delay = random.uniform(1.5, 3.5)
+            logger.debug(f"Human simulation [activity]: reading delay {delay:.1f}s")
+            await asyncio.sleep(delay)
+            scroll_px = random.randint(400, 900)
+            logger.debug(f"Human simulation [activity]: scrolling {scroll_px}px")
+            await scroll_page_human(page, "down", scroll_px)
+            delay = random.uniform(1.0, 2.5)
+            logger.debug(f"Human simulation [activity]: post-scroll delay {delay:.1f}s")
+            await asyncio.sleep(delay)
+            logger.debug("Human simulation [activity]: done")
         except Exception as e:
-            logger.debug(f"Activity interaction skipped: {e}")
+            logger.debug(f"Human simulation [activity]: error — {e}")
         finally:
             if page.url != profile_url:
+                logger.debug("Human simulation [activity]: returning to profile")
                 await page.goto(profile_url, wait_until="domcontentloaded", timeout=20000)
-                await think_pause(page, 1.0, 2.0)
+                await asyncio.sleep(random.uniform(1.0, 2.0))
 
     async def _interact_experience(self, page, profile_url: str) -> None:
         """50% chance: click a random company link from experience section, go back."""
-        if random.random() > 0.50:
+        roll = random.random()
+        if roll > 0.50:
+            logger.debug(f"Human simulation [experience]: skipped (roll={roll:.2f} > 0.50)")
             return
+        logger.debug("Human simulation [experience]: starting — scrolling to load experience section")
         try:
-            # Scroll down to trigger lazy-load of the experience section
-            # (LinkedIn 2025 does not use #experience id anchor)
-            await scroll_page_human(page, "down", random.randint(1500, 2500))
-            await asyncio.sleep(random.uniform(2, 3))
+            scroll_px = random.randint(1500, 2500)
+            logger.debug(f"Human simulation [experience]: scrolling {scroll_px}px to reveal section")
+            await scroll_page_human(page, "down", scroll_px)
+            delay = random.uniform(2, 3)
+            logger.debug(f"Human simulation [experience]: load delay {delay:.1f}s")
+            await asyncio.sleep(delay)
 
             company_links = page.locator(
                 '[componentkey^="entity-collection-item"] a[href*="/company/"]'
             )
             count = await company_links.count()
             if count == 0:
+                logger.debug("Human simulation [experience]: no company links found, skipping")
                 return
 
-            target = company_links.nth(random.randint(0, count - 1))
+            idx = random.randint(0, count - 1)
+            logger.debug(f"Human simulation [experience]: clicking company link {idx + 1}/{count}")
+            target = company_links.nth(idx)
             await target.scroll_into_view_if_needed()
-            await think_pause(page, 0.8, 1.8)
+            delay = random.uniform(0.8, 1.8)
+            logger.debug(f"Human simulation [experience]: pre-click delay {delay:.1f}s")
+            await asyncio.sleep(delay)
             await target.click()
             await page.wait_for_load_state("domcontentloaded", timeout=15000)
-            await think_pause(page, 1.5, 3.5)
-            await scroll_page_human(page, "down", random.randint(300, 700))
-            await think_pause(page, 1.0, 2.0)
-            logger.debug("Simulated: viewed company page")
+            delay = random.uniform(1.5, 3.5)
+            logger.debug(f"Human simulation [experience]: reading company page {delay:.1f}s")
+            await asyncio.sleep(delay)
+            scroll_px = random.randint(300, 700)
+            logger.debug(f"Human simulation [experience]: scrolling {scroll_px}px on company page")
+            await scroll_page_human(page, "down", scroll_px)
+            delay = random.uniform(1.0, 2.0)
+            logger.debug(f"Human simulation [experience]: post-scroll delay {delay:.1f}s")
+            await asyncio.sleep(delay)
+            logger.debug("Human simulation [experience]: done")
         except Exception as e:
-            logger.debug(f"Experience interaction skipped: {e}")
+            logger.debug(f"Human simulation [experience]: error — {e}")
         finally:
             if page.url != profile_url:
+                logger.debug("Human simulation [experience]: returning to profile")
                 await page.goto(profile_url, wait_until="domcontentloaded", timeout=20000)
-                await think_pause(page, 1.0, 2.0)
+                await asyncio.sleep(random.uniform(1.0, 2.0))
 
     async def _interact_more_profiles(self, page, profile_url: str) -> None:
         """40% chance: click Show all on 'More profiles for you', scroll, go back."""
-        if random.random() > 0.40:
+        roll = random.random()
+        if roll > 0.40:
+            logger.debug(f"Human simulation [more-profiles]: skipped (roll={roll:.2f} > 0.40)")
             return
+        logger.debug("Human simulation [more-profiles]: starting — looking for 'more profiles' button")
         try:
             btn = page.locator('a[aria-label="Show all more profiles for you"]').first
             if await btn.count() == 0:
+                logger.debug("Human simulation [more-profiles]: button not found, skipping")
                 return
 
+            logger.debug("Human simulation [more-profiles]: clicking 'Show all more profiles for you'")
             await btn.scroll_into_view_if_needed()
-            await think_pause(page, 0.8, 2.0)
+            delay = random.uniform(0.8, 2.0)
+            logger.debug(f"Human simulation [more-profiles]: pre-click delay {delay:.1f}s")
+            await asyncio.sleep(delay)
             await btn.click()
             await page.wait_for_load_state("domcontentloaded", timeout=15000)
-            await think_pause(page, 1.5, 3.0)
-            await scroll_page_human(page, "down", random.randint(400, 800))
-            await think_pause(page, 1.0, 2.0)
-            logger.debug("Simulated: viewed more profiles section")
+            delay = random.uniform(1.5, 3.0)
+            logger.debug(f"Human simulation [more-profiles]: reading delay {delay:.1f}s")
+            await asyncio.sleep(delay)
+            scroll_px = random.randint(400, 800)
+            logger.debug(f"Human simulation [more-profiles]: scrolling {scroll_px}px")
+            await scroll_page_human(page, "down", scroll_px)
+            delay = random.uniform(1.0, 2.0)
+            logger.debug(f"Human simulation [more-profiles]: post-scroll delay {delay:.1f}s")
+            await asyncio.sleep(delay)
+            logger.debug("Human simulation [more-profiles]: done")
         except Exception as e:
-            logger.debug(f"More profiles interaction skipped: {e}")
+            logger.debug(f"Human simulation [more-profiles]: error — {e}")
         finally:
             if page.url != profile_url:
+                logger.debug("Human simulation [more-profiles]: returning to profile")
                 await page.goto(profile_url, wait_until="domcontentloaded", timeout=20000)
                 await think_pause(page, 1.0, 2.0)
 

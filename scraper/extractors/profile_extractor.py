@@ -121,16 +121,19 @@ class ProfileExtractor:
             name = await self._extract_name_playwright(page)
             title = await self._extract_title_playwright(page)
             location = await self._extract_location_playwright(page)
+            logger.info(f"Top-card → name={name!r}  title={title!r}  location={location!r}")
 
             # LinkedIn lazy-renders sections only when scrolled into view.
             # Use real mouse-wheel events so IntersectionObserver fires correctly.
-            logger.debug("Scrolling page to trigger lazy-load of all sections...")
-            for _ in range(6):
+            logger.debug("Scrolling profile page to trigger lazy-load of all sections...")
+            for i in range(1, 7):
+                delay = random.uniform(4, 6)
+                logger.debug(f"Profile scroll {i}/6 — waiting {delay:.1f}s")
                 await scroll_page_human(page, "down", 3000)
-                await asyncio.sleep(random.uniform(4, 6))
+                await asyncio.sleep(delay)
             await page.evaluate("window.scrollTo(0, 0)")
             await asyncio.sleep(1.5)
-            logger.debug("Scroll complete — all sections should be in DOM")
+            logger.debug("Profile scroll complete — all sections should be in DOM")
 
             # Save profile HTML now (for company/certifications/about extraction).
             # Must happen before any navigation away from the profile page.
@@ -159,7 +162,7 @@ class ProfileExtractor:
                 await asyncio.sleep(random.uniform(7, 10))
                 await page.goto(exp_href, wait_until="domcontentloaded", timeout=20000)
                 await asyncio.sleep(random.uniform(2, 4))
-                await self._scroll_detail_page(page)
+                await self._scroll_detail_page(page, label="Experience detail")
                 experience = await self._parse_experience_playwright(page)
                 logger.info(f"Experience: extracted {len(experience)} items")
 
@@ -168,7 +171,7 @@ class ProfileExtractor:
                 await asyncio.sleep(random.uniform(7, 10))
                 await page.goto(skill_href, wait_until="domcontentloaded", timeout=20000)
                 await asyncio.sleep(random.uniform(2, 4))
-                await self._scroll_detail_page(page)
+                await self._scroll_detail_page(page, label="Skills detail")
                 skills = await self._parse_skills_playwright(page)
                 logger.info(f"Skills: extracted {len(skills)} items")
 
@@ -177,7 +180,7 @@ class ProfileExtractor:
                 await asyncio.sleep(random.uniform(7, 10))
                 await page.goto(edu_href, wait_until="domcontentloaded", timeout=20000)
                 await asyncio.sleep(random.uniform(2, 4))
-                await self._scroll_detail_page(page)
+                await self._scroll_detail_page(page, label="Education detail")
                 education = await self._parse_education_playwright(page)
                 logger.info(f"Education: extracted {len(education)} items")
 
@@ -210,11 +213,13 @@ class ProfileExtractor:
             href = "https://www.linkedin.com" + href
         return href or None
 
-    async def _scroll_detail_page(self, page: Page):
+    async def _scroll_detail_page(self, page: Page, label: str = "detail"):
         """Scroll a detail page to trigger lazy-loading of all list items."""
-        for _ in range(3):
+        for i in range(1, 4):
+            delay = random.uniform(2, 3)
+            logger.debug(f"{label} scroll {i}/3 — waiting {delay:.1f}s")
             await scroll_page_human(page, "down", 2000)
-            await asyncio.sleep(random.uniform(2, 3))
+            await asyncio.sleep(delay)
         await page.evaluate("window.scrollTo(0, 0)")
         await asyncio.sleep(0.5)
 
