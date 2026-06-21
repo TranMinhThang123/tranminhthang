@@ -159,6 +159,7 @@ class ProfileExtractor:
                 await asyncio.sleep(random.uniform(7, 10))
                 await page.goto(exp_href, wait_until="domcontentloaded", timeout=20000)
                 await asyncio.sleep(random.uniform(2, 4))
+                await self._scroll_detail_page(page)
                 experience = await self._parse_experience_playwright(page)
                 logger.info(f"Experience: extracted {len(experience)} items")
 
@@ -167,6 +168,7 @@ class ProfileExtractor:
                 await asyncio.sleep(random.uniform(7, 10))
                 await page.goto(skill_href, wait_until="domcontentloaded", timeout=20000)
                 await asyncio.sleep(random.uniform(2, 4))
+                await self._scroll_detail_page(page)
                 skills = await self._parse_skills_playwright(page)
                 logger.info(f"Skills: extracted {len(skills)} items")
 
@@ -175,8 +177,18 @@ class ProfileExtractor:
                 await asyncio.sleep(random.uniform(7, 10))
                 await page.goto(edu_href, wait_until="domcontentloaded", timeout=20000)
                 await asyncio.sleep(random.uniform(2, 4))
+                await self._scroll_detail_page(page)
                 education = await self._parse_education_playwright(page)
                 logger.info(f"Education: extracted {len(education)} items")
+
+            # Return to the profile page so _simulate_profile_interactions runs
+            # on the correct page and human simulation actions are believable.
+            any_detail_navigated = exp_href or skill_href or edu_href
+            if any_detail_navigated:
+                logger.debug("Returning to profile page after detail extractions")
+                await asyncio.sleep(random.uniform(3, 5))
+                await page.goto(profile_url, wait_until="domcontentloaded", timeout=20000)
+                await asyncio.sleep(random.uniform(1, 2))
 
             return self._parse_html(profile_html, profile_url,
                                     name_override=name, title_override=title,
@@ -197,6 +209,14 @@ class ProfileExtractor:
         if href.startswith("/"):
             href = "https://www.linkedin.com" + href
         return href or None
+
+    async def _scroll_detail_page(self, page: Page):
+        """Scroll a detail page to trigger lazy-loading of all list items."""
+        for _ in range(3):
+            await scroll_page_human(page, "down", 2000)
+            await asyncio.sleep(random.uniform(2, 3))
+        await page.evaluate("window.scrollTo(0, 0)")
+        await asyncio.sleep(0.5)
 
     async def _extract_name_playwright(self, page: Page) -> Optional[str]:
         """Extract name using Playwright locators — handles h1/h2 and dynamic classes."""
@@ -466,9 +486,9 @@ class ProfileExtractor:
         title = title_override or self._extract_title(soup)
         location = location_override
         company = self._extract_current_company(soup)
-        skills = skills_override if skills_override is not None else self._extract_skills(soup)
-        experience = experience_override if experience_override is not None else self._extract_experience(soup)
-        education = education_override if education_override is not None else self._extract_education(soup)
+        skills = skills_override or []
+        experience = experience_override or []
+        education = education_override or []
         certifications = self._extract_certifications(soup)
         about = self._extract_about(soup)
 
@@ -531,104 +551,6 @@ class ProfileExtractor:
             if text:
                 return text.get_text(strip=True)[:1000]
         return ""
-
-    def _extract_skills(self, soup: BeautifulSoup) -> list[SkillItem]:
-        skills = []
-        skills_section = soup.find(id="skills")
-        if not skills_section:
-            return skills
-
-        skill_items = skills_section.find_all("li", class_=re.compile("skill"))
-        for item in skill_items:
-            name_el = item.find("span", class_=re.compile("name"))
-            endorsement_el = item.find(class_=re.compile("endorsement"))
-
-            if name_el:
-                name = name_el.get_text(strip=True)
-                endorsements = 0
-                if endorsement_el:
-                    num_match = re.search(r"\d+", endorsement_el.get_text())
-                    if num_match:
-                        endorsements = int(num_match.group())
-                if name:
-                    skills.append(SkillItem(name=name, endorsements=endorsements))
-
-        return skills
-
-    def _extract_experience(self, soup: BeautifulSoup) -> list[ExperienceItem]:
-        experiences = []
-        exp_section = soup.find(id="experience")
-        if not exp_section:
-            return experiences
-
-        for item in exp_section.find_all("li", class_=re.compile("experience")):
-            title_el = item.find(class_=re.compile("title"))
-            company_el = item.find(class_=re.compile("company"))
-            dates_el = item.find(class_=re.compile("date-range"))
-            duration_el = item.find(class_=re.compile("duration"))
-            desc_el = item.find(class_=re.compile("description"))
-
-            title = title_el.get_text(strip=True) if title_el else ""
-            company = company_el.get_text(strip=True) if company_el else ""
-
-            if not title and not company:
-                continue
-
-            dates_text = dates_el.get_text(strip=True) if dates_el else ""
-            start_date, end_date = _parse_date_range(dates_text)
-
-            duration_text = duration_el.get_text(strip=True) if duration_el else ""
-            duration_years = _parse_duration(duration_text)
-
-            description = desc_el.get_text(strip=True)[:500] if desc_el else ""
-
-            experiences.append(ExperienceItem(
-                title=title,
-                company=company,
-                start_date=start_date,
-                end_date=end_date,
-                duration_years=duration_years,
-                description=description,
-            ))
-
-        return experiences
-
-    def _extract_education(self, soup: BeautifulSoup) -> list[EducationItem]:
-        education = []
-        edu_section = soup.find(id="education")
-        if not edu_section:
-            return education
-
-        for item in edu_section.find_all("li", class_=re.compile("education")):
-            institution_el = item.find(class_=re.compile("school"))
-            degree_el = item.find(class_=re.compile("degree"))
-            field_el = item.find(class_=re.compile("field"))
-            dates_el = item.find(class_=re.compile("date-range"))
-
-            institution = institution_el.get_text(strip=True) if institution_el else ""
-            if not institution:
-                continue
-
-            degree = degree_el.get_text(strip=True) if degree_el else None
-            field = field_el.get_text(strip=True) if field_el else None
-
-            start_year = end_year = None
-            if dates_el:
-                years = re.findall(r"\d{4}", dates_el.get_text())
-                if len(years) >= 2:
-                    start_year, end_year = int(years[0]), int(years[1])
-                elif len(years) == 1:
-                    end_year = int(years[0])
-
-            education.append(EducationItem(
-                institution=institution,
-                degree=degree,
-                field_of_study=field,
-                start_year=start_year,
-                end_year=end_year,
-            ))
-
-        return education
 
     def _extract_certifications(self, soup: BeautifulSoup) -> list[str]:
         certs = []

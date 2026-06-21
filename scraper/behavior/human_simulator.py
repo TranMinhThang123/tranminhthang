@@ -117,6 +117,11 @@ async def scroll_page_human(
     Scroll with realistic velocity: gradual acceleration then deceleration.
     Occasionally scrolls back up slightly (humans re-read things).
     """
+    # Wheel events fire at current mouse position. Move to center of viewport
+    # so they land on the main scrollable content, not the fixed navbar.
+    vp = page.viewport_size or {"width": 1280, "height": 800}
+    await page.mouse.move(vp["width"] // 2, vp["height"] // 2)
+
     scroll_steps = random.randint(8, 15)
     step_distance = distance / scroll_steps
     sign = 1 if direction == "down" else -1
@@ -195,13 +200,17 @@ class SessionPlanner:
         self._profiles_this_session += 1
 
     async def inter_profile_delay(self):
-        """Delay between viewing two profiles — minimum 3 minutes."""
-        # Base: 3–6 min with Gaussian spread, occasionally longer
-        delay = random.uniform(180, 360) + random.gauss(0, 30)
-        delay = max(180, delay)  # hard floor: never less than 3 min
-        # 20% chance of extra "distracted" pause (+2–5 min)
-        if random.random() < 0.20:
-            delay += random.uniform(120, 300)
+        """Delay between viewing two profiles.
+
+        Shorter than before because _simulate_profile_interactions already
+        spends 10–30s doing real on-page actions, making the session look
+        human without needing 3-min idle waits.
+        """
+        delay = random.uniform(20, 45) + random.gauss(0, 8)
+        delay = max(20, delay)  # hard floor: 20s
+        # 15% chance of longer distracted pause (1–3 min)
+        if random.random() < 0.15:
+            delay += random.uniform(60, 180)
         logger.debug(f"Inter-profile delay: {delay:.0f}s ({delay/60:.1f} min)")
         await asyncio.sleep(delay)
 

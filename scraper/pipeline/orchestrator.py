@@ -12,8 +12,10 @@ Coordinates all layers:
 
 from __future__ import annotations
 import asyncio
+import json
 import os
 import random
+from datetime import datetime
 from typing import Optional, Callable, Awaitable
 from loguru import logger
 
@@ -104,12 +106,27 @@ class LinkedInScraper:
                 f"Completed '{keyword}': {len(result.profiles)} profiles, "
                 f"success rate={self.status.success_rate:.1%}"
             )
+            self._save_profiles(keyword, result.profiles)
 
             # Inter-keyword delay
             if keyword != self.keywords[-1]:
                 await asyncio.sleep(random.uniform(10, 25))
 
         return results
+
+    def _save_profiles(self, keyword: str, profiles: list) -> None:
+        project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+        output_dir = os.path.join(project_root, "output")
+        os.makedirs(output_dir, exist_ok=True)
+
+        slug = keyword.lower().replace(" ", "_")
+        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        path = os.path.join(output_dir, f"profiles_{slug}_{ts}.json")
+
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump([p.dict() for p in profiles], f, ensure_ascii=False, indent=2, default=str)
+
+        logger.info(f"Saved {len(profiles)} profiles → {path}")
 
     async def _scrape_keyword(self, keyword: str) -> SearchResult:
         if self.mock_mode:
@@ -166,12 +183,15 @@ class LinkedInScraper:
 
                 try:
                     await page.goto(url, wait_until="domcontentloaded", timeout=30000)
-                    await think_pause(page, 4.0, 10.0)
+                    await think_pause(page, 4.0, 7.0)
                     await scroll_page_human(page, "down", random.randint(600, 1200))
-                    await think_pause(page, 5.0, 15.0)
-                    await scroll_page_human(page, "down", random.randint(400, 800))
+                    await think_pause(page, 3.0, 5.0)
 
                     profile = await self.extractor.extract_profile(page, url, already_navigated=True)
+
+                    # Simulate human interactions — reduces detection risk so we can
+                    # use shorter inter-profile delays
+                    await self._simulate_profile_interactions(page, url)
 
                     if profile:
                         profiles.append(profile)
@@ -373,30 +393,166 @@ class LinkedInScraper:
     async def _collect_profile_urls(self, page, keyword: str) -> list[str]:
         urls = []
         max_pages = 3
+        kw_encoded = keyword.replace(" ", "%20")
 
         for page_num in range(1, max_pages + 1):
-            await asyncio.sleep(random.uniform(2, 5))
+            # URL-based pagination — more reliable than clicking Next button
+            page_url = (
+                f"{LINKEDIN_SEARCH_URL}?keywords={kw_encoded}&page={page_num}"
+                if page_num > 1
+                else page.url  # already on page 1 from login flow
+            )
+            if page_num > 1:
+                await page.goto(page_url, wait_until="load", timeout=40000)
+                await asyncio.sleep(random.uniform(3, 6))
+
+            # Scroll to trigger lazy-load of result cards
+            await page.evaluate("window.scrollTo(0, document.body.scrollHeight / 2)")
+            await asyncio.sleep(random.uniform(3, 6))
+            await page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+            await asyncio.sleep(random.uniform(3, 6))
+
             links = await page.query_selector_all('a[href*="/in/"]')
+            page_urls = []
             for link in links:
                 href = await link.get_attribute("href")
                 if not href or "/in/" not in href:
                     continue
-                # Normalise to absolute URL
                 if href.startswith("/"):
                     href = "https://www.linkedin.com" + href
                 clean_url = href.split("?")[0]
                 if clean_url not in urls:
                     urls.append(clean_url)
+                    page_urls.append(clean_url)
 
-            # Try to go to next page
-            next_btn = await page.query_selector('button[aria-label="Next"]')
-            if next_btn and page_num < max_pages:
-                await next_btn.click()
-                await asyncio.sleep(random.uniform(3, 6))
-            else:
+            logger.info(f"Page {page_num}: found {len(page_urls)} new profile URLs (total {len(urls)})")
+
+            # Stop if no results on this page
+            if not page_urls:
+                logger.info(f"No results on page {page_num}, stopping pagination")
+                break
+
+            # Check if this is the last page before navigating further
+            if await self._is_last_search_page(page):
+                logger.info(f"Page {page_num} is the last page, stopping pagination")
                 break
 
         return urls
+
+    async def _simulate_profile_interactions(self, page, profile_url: str) -> None:
+        """Simulate realistic human browsing actions on a LinkedIn profile.
+
+        Each action is probabilistic so the bot doesn't follow an identical
+        pattern on every profile. After navigating away, always returns to
+        the original profile URL.
+        """
+        try:
+            await self._interact_activity(page, profile_url)
+            await self._interact_experience(page, profile_url)
+            await self._interact_more_profiles(page, profile_url)
+        except Exception as e:
+            logger.debug(f"Interaction simulation error (non-fatal): {e}")
+            try:
+                if page.url != profile_url:
+                    await page.goto(profile_url, wait_until="domcontentloaded", timeout=20000)
+            except Exception:
+                pass
+
+    async def _interact_activity(self, page, profile_url: str) -> None:
+        """60% chance: click Show all posts OR Show all comments, scroll, go back."""
+        if random.random() > 0.60:
+            return
+        try:
+            # Prefer "Show all posts", fall back to "Show all comments"
+            btn = None
+            for label in ('Show all posts', 'Show all comments'):
+                loc = page.locator(f'a[aria-label="{label}"]').first
+                if await loc.count() > 0:
+                    btn = loc
+                    break
+            if btn is None:
+                return
+
+            await btn.scroll_into_view_if_needed()
+            await think_pause(page, 0.8, 2.0)
+            await btn.click()
+            await page.wait_for_load_state("domcontentloaded", timeout=15000)
+            await think_pause(page, 1.5, 3.5)
+            await scroll_page_human(page, "down", random.randint(400, 900))
+            await think_pause(page, 1.0, 2.5)
+            logger.debug("Simulated: viewed activity section")
+        except Exception as e:
+            logger.debug(f"Activity interaction skipped: {e}")
+        finally:
+            if page.url != profile_url:
+                await page.goto(profile_url, wait_until="domcontentloaded", timeout=20000)
+                await think_pause(page, 1.0, 2.0)
+
+    async def _interact_experience(self, page, profile_url: str) -> None:
+        """50% chance: click a random company link from experience section, go back."""
+        if random.random() > 0.50:
+            return
+        try:
+            # Scroll down to trigger lazy-load of the experience section
+            # (LinkedIn 2025 does not use #experience id anchor)
+            await scroll_page_human(page, "down", random.randint(1500, 2500))
+            await asyncio.sleep(random.uniform(2, 3))
+
+            company_links = page.locator(
+                '[componentkey^="entity-collection-item"] a[href*="/company/"]'
+            )
+            count = await company_links.count()
+            if count == 0:
+                return
+
+            target = company_links.nth(random.randint(0, count - 1))
+            await target.scroll_into_view_if_needed()
+            await think_pause(page, 0.8, 1.8)
+            await target.click()
+            await page.wait_for_load_state("domcontentloaded", timeout=15000)
+            await think_pause(page, 1.5, 3.5)
+            await scroll_page_human(page, "down", random.randint(300, 700))
+            await think_pause(page, 1.0, 2.0)
+            logger.debug("Simulated: viewed company page")
+        except Exception as e:
+            logger.debug(f"Experience interaction skipped: {e}")
+        finally:
+            if page.url != profile_url:
+                await page.goto(profile_url, wait_until="domcontentloaded", timeout=20000)
+                await think_pause(page, 1.0, 2.0)
+
+    async def _interact_more_profiles(self, page, profile_url: str) -> None:
+        """40% chance: click Show all on 'More profiles for you', scroll, go back."""
+        if random.random() > 0.40:
+            return
+        try:
+            btn = page.locator('a[aria-label="Show all more profiles for you"]').first
+            if await btn.count() == 0:
+                return
+
+            await btn.scroll_into_view_if_needed()
+            await think_pause(page, 0.8, 2.0)
+            await btn.click()
+            await page.wait_for_load_state("domcontentloaded", timeout=15000)
+            await think_pause(page, 1.5, 3.0)
+            await scroll_page_human(page, "down", random.randint(400, 800))
+            await think_pause(page, 1.0, 2.0)
+            logger.debug("Simulated: viewed more profiles section")
+        except Exception as e:
+            logger.debug(f"More profiles interaction skipped: {e}")
+        finally:
+            if page.url != profile_url:
+                await page.goto(profile_url, wait_until="domcontentloaded", timeout=20000)
+                await think_pause(page, 1.0, 2.0)
+
+    async def _is_last_search_page(self, page) -> bool:
+        """Return True when there is no Next button — meaning this is the last page."""
+        try:
+            has_next = await page.locator('span:has-text("Next")').count() > 0
+            logger.debug(f"Pagination: has_next={has_next}")
+            return not has_next
+        except Exception:
+            return False
 
     async def _mock_scrape_keyword(self, keyword: str) -> SearchResult:
         """Return mock data for testing without real LinkedIn access."""
