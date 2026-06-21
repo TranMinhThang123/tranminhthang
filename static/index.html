@@ -8,226 +8,261 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root {
-  --red: #CC2229; --red-dark: #a61b21; --red-50: #fff0f0;
-  --g50: #f8fafc; --g100: #f1f5f9; --g200: #e2e8f0;
-  --g400: #94a3b8; --g500: #64748b; --g600: #475569;
-  --g700: #334155; --g800: #1e293b; --g900: #0f172a;
-  --green: #16a34a; --green-50: #f0fdf4;
-  --yellow: #d97706; --yellow-50: #fffbeb;
-  --blue: #2563eb; --blue-50: #eff6ff;
+  --red: #e03e45; --red-dark: #c03037; --red-dim: rgba(224,62,69,.15);
+  --bg: #0f1117; --bg2: #1a1d27; --bg3: #22263a;
+  --border: #2e3347; --border2: #3d4260;
+  --text: #e8eaf0; --text2: #8b90a8; --text3: #555a75;
+  --green: #22c55e; --green-dim: rgba(34,197,94,.15);
+  --yellow: #f59e0b; --yellow-dim: rgba(245,158,11,.15);
+  --blue: #3b82f6; --blue-dim: rgba(59,130,246,.15);
   --hh: 58px;
-  --shadow: 0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05);
-  --shadow-md: 0 4px 6px rgba(0,0,0,.07),0 2px 4px rgba(0,0,0,.04);
-  --shadow-lg: 0 10px 25px rgba(0,0,0,.12);
-  --r: 12px; --rs: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,.4);
+  --shadow-md: 0 4px 12px rgba(0,0,0,.4);
+  --shadow-lg: 0 8px 30px rgba(0,0,0,.5);
+  --r: 16px; --rs: 12px; --rpill: 999px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Inter',sans-serif;background:var(--g50);color:var(--g800);min-height:100vh}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+code{font-family:'Courier New',monospace;background:var(--bg3);padding:2px 6px;border-radius:6px;font-size:12px}
 
-/* Header */
+/* ── Header ── */
 #hdr{
   position:sticky;top:0;z-index:100;height:var(--hh);
-  background:#fff;border-bottom:1px solid var(--g200);
+  background:var(--bg2);border-bottom:1px solid var(--border);
   display:flex;align-items:center;padding:0 28px;gap:20px;
+  backdrop-filter:blur(12px);
 }
 .brand{display:flex;align-items:center;gap:10px;flex-shrink:0}
-.brand-mark{width:34px;height:34px;border-radius:8px;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
-.brand-name{font-size:14px;font-weight:700;color:var(--g900)}
-.brand-sub{font-size:10px;color:var(--g400)}
+.brand-mark{width:34px;height:34px;border-radius:10px;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.brand-name{font-size:14px;font-weight:700;color:var(--text)}
+.brand-sub{font-size:10px;color:var(--text3)}
 .nav{display:flex;gap:2px;flex:1;justify-content:center}
-.nav-btn{padding:7px 18px;border:none;background:none;font-size:13px;font-weight:500;color:var(--g500);cursor:pointer;border-radius:var(--rs);font-family:inherit;transition:.15s}
-.nav-btn:hover{background:var(--g100);color:var(--g800)}
-.nav-btn.active{background:var(--red-50);color:var(--red);font-weight:600}
+.nav-btn{padding:7px 18px;border:none;background:none;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;border-radius:var(--rpill);font-family:inherit;transition:.15s}
+.nav-btn:hover{background:var(--bg3);color:var(--text)}
+.nav-btn.active{background:var(--red-dim);color:var(--red);font-weight:600}
 .hdr-right{flex-shrink:0;min-width:120px;display:flex;justify-content:flex-end}
-.run-pill{display:none;align-items:center;gap:6px;padding:4px 12px;border-radius:20px;background:var(--yellow-50);color:var(--yellow);font-size:12px;font-weight:600}
+.run-pill{display:none;align-items:center;gap:6px;padding:4px 14px;border-radius:var(--rpill);background:var(--yellow-dim);color:var(--yellow);font-size:12px;font-weight:600}
 .run-pill.show{display:inline-flex}
 .run-dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:blink 1.2s infinite}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
 
-/* Tabs */
+/* ── Tabs ── */
 .tab{display:none}.tab.active{display:block}
 
-/* Hero search */
-.hero{background:linear-gradient(160deg,#fff 0%,var(--g100) 100%);border-bottom:1px solid var(--g200);padding:44px 24px 36px}
+/* ── Hero ── */
+.hero{background:linear-gradient(160deg,var(--bg2) 0%,var(--bg) 100%);border-bottom:1px solid var(--border);padding:48px 24px 40px}
 .hero-inner{max-width:720px;margin:0 auto}
-.hero-title{font-size:26px;font-weight:700;color:var(--g900);margin-bottom:6px}
-.hero-sub{font-size:14px;color:var(--g500);margin-bottom:24px}
-.search-card{background:#fff;border:1px solid var(--g200);border-radius:var(--r);padding:20px 22px 14px;box-shadow:var(--shadow-md)}
+.hero-title{font-size:26px;font-weight:700;color:var(--text);margin-bottom:6px}
+.hero-sub{font-size:14px;color:var(--text2);margin-bottom:24px}
+.search-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:20px 22px 14px;box-shadow:var(--shadow-md)}
 .search-row{display:flex;gap:10px;align-items:flex-end}
-.sf{display:flex;flex-direction:column;gap:5px}
+.sf{display:flex;flex-direction:column;gap:6px}
 .sf.grow{flex:1}
 .sf.w120{width:120px}
-.sf label{font-size:11px;font-weight:600;color:var(--g600);letter-spacing:.3px;text-transform:uppercase}
-.sf input{padding:10px 13px;border:1.5px solid var(--g200);border-radius:var(--rs);font-size:14px;font-family:inherit;color:var(--g800);outline:none;transition:.15s}
-.sf input:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(204,34,41,.1)}
-.btn-start{padding:10px 22px;background:var(--red);color:#fff;border:none;border-radius:var(--rs);font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;transition:.15s}
-.btn-start:hover{background:var(--red-dark)}
-.btn-start:disabled{opacity:.45;cursor:not-allowed}
-.search-hint{font-size:11px;color:var(--g400);margin-top:10px}
+.sf label{font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.4px;text-transform:uppercase}
+.sf input{
+  padding:11px 16px;border:1.5px solid var(--border);border-radius:var(--rpill);
+  font-size:14px;font-family:inherit;color:var(--text);background:var(--bg3);
+  outline:none;transition:.15s;
+}
+.sf input:focus{border-color:var(--red);box-shadow:0 0 0 3px var(--red-dim)}
+.sf input::placeholder{color:var(--text3)}
+.btn-start{
+  padding:11px 26px;background:var(--red);color:#fff;
+  border:none;border-radius:var(--rpill);font-size:14px;font-weight:600;
+  cursor:pointer;font-family:inherit;white-space:nowrap;transition:.15s;
+}
+.btn-start:hover{background:var(--red-dark);transform:translateY(-1px)}
+.btn-start:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.search-hint{font-size:11px;color:var(--text3);margin-top:10px}
 
-/* Tasks */
+/* ── Tasks ── */
 .tasks-wrap{max-width:720px;margin:0 auto;padding:24px 24px 40px}
-.tasks-title{font-size:12px;font-weight:700;color:var(--g500);letter-spacing:.5px;text-transform:uppercase;margin-bottom:14px;display:none}
+.tasks-title{font-size:11px;font-weight:700;color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-bottom:14px;display:none}
 
 /* Task card */
-.tc{background:#fff;border:1px solid var(--g200);border-radius:var(--r);margin-bottom:14px;overflow:hidden;box-shadow:var(--shadow);border-left:4px solid var(--g200)}
+.tc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);margin-bottom:14px;overflow:hidden;box-shadow:var(--shadow);border-left:3px solid var(--border2)}
+.tc.queued{border-left-color:var(--text3)}
 .tc.running{border-left-color:var(--yellow)}
 .tc.completed{border-left-color:var(--green)}
-.tc.error{border-left-color:#dc2626}
+.tc.error{border-left-color:#ef4444}
 .tc.awaiting_otp{border-left-color:var(--blue)}
-.tc-head{padding:13px 16px;display:flex;align-items:center;gap:10px}
+.tc-head{padding:14px 16px;display:flex;align-items:center;gap:10px}
 .tc-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.dot-queued{background:var(--text3)}
 .dot-running{background:var(--yellow);animation:blink 1.2s infinite}
 .dot-completed{background:var(--green)}
-.dot-error{background:#dc2626}
+.dot-error{background:#ef4444}
 .dot-awaiting_otp{background:var(--blue);animation:blink 1.2s infinite}
-.tc-kw{font-size:14px;font-weight:600;flex:1;color:var(--g900)}
-.tc-pct{font-size:13px;font-weight:700;color:var(--g700)}
-.tc-time{font-size:11px;color:var(--g400)}
-.tc-bar{height:3px;background:var(--g100)}
+.tc-kw{font-size:14px;font-weight:600;flex:1;color:var(--text)}
+.tc-pct{font-size:13px;font-weight:700;color:var(--text2)}
+.tc-time{font-size:11px;color:var(--text3)}
+.tc-bar{height:2px;background:var(--bg3)}
 .tc-fill{height:100%;background:var(--red);transition:width .4s}
 .tc-fill.done{background:var(--green)}
-.tc-fill.anim{background:linear-gradient(90deg,var(--red) 40%,#e8626a 50%,var(--red) 60%);background-size:200% 100%;animation:shimmer 1.4s infinite}
+.tc-fill.anim{background:linear-gradient(90deg,var(--red) 40%,#f87171 50%,var(--red) 60%);background-size:200% 100%;animation:shimmer 1.4s infinite}
+.tc-fill.queued{width:100%!important;background:var(--border2);animation:pulse 2s infinite}
 @keyframes shimmer{to{background-position:-200% 0}}
-.tc-body{padding:0 16px 14px}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:.8}}
+.tc-body{padding:0 16px 16px}
 
 /* Toggle sections */
-.tog{display:flex;align-items:center;justify-content:space-between;padding:9px 0;cursor:pointer;user-select:none;border-top:1px solid var(--g100);margin-top:10px}
-.tog-label{font-size:10px;font-weight:700;color:var(--g400);letter-spacing:.6px;text-transform:uppercase}
+.tog{display:flex;align-items:center;justify-content:space-between;padding:10px 0;cursor:pointer;user-select:none;border-top:1px solid var(--border);margin-top:12px}
+.tog-label{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.6px;text-transform:uppercase}
 .tog-right{display:flex;align-items:center;gap:8px}
-.tog-cnt{background:var(--g100);color:var(--g600);padding:1px 7px;border-radius:20px;font-size:11px;font-weight:600}
-.tog-arr{color:var(--g400);font-size:10px;transition:transform .2s}
+.tog-cnt{background:var(--bg3);color:var(--text2);padding:1px 8px;border-radius:var(--rpill);font-size:11px;font-weight:600}
+.tog-arr{color:var(--text3);font-size:10px;transition:transform .2s}
 .tog.open .tog-arr{transform:rotate(180deg)}
 .tog-body{display:none}
 .tog.open+.tog-body{display:block}
 
 /* Log terminal */
-.task-log{background:#0f172a;color:#94a3b8;border-radius:var(--rs);padding:10px 12px;font-family:'Courier New',monospace;font-size:11px;max-height:150px;overflow-y:auto;line-height:1.7;margin-bottom:4px}
-.log-ok{color:#4ade80}.log-err{color:#f87171}.log-warn{color:#fb923c}
+.task-log{background:#060811;color:#64748b;border-radius:var(--rs);padding:10px 12px;font-family:'Courier New',monospace;font-size:11px;max-height:150px;overflow-y:auto;line-height:1.7;margin-bottom:4px;border:1px solid var(--border)}
+.log-ok{color:#4ade80}.log-err{color:#f87171}.log-warn{color:#fb923c}.log-dbg{color:#3d4260}
 
 /* Profile item */
-.pi{border:1px solid var(--g200);border-radius:var(--rs);margin-bottom:5px;overflow:hidden;background:#fff}
-.pi-head{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;transition:background .1s}
-.pi-head:hover{background:var(--g50)}
-.pi-av{width:34px;height:34px;border-radius:50%;background:var(--red-50);color:var(--red);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.pi{border:1px solid var(--border);border-radius:var(--rs);margin-bottom:6px;overflow:hidden;background:var(--bg3)}
+.pi-head{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;transition:background .1s}
+.pi-head:hover{background:rgba(255,255,255,.03)}
+.pi-av{width:36px;height:36px;border-radius:50%;background:var(--red-dim);color:var(--red);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;border:1.5px solid var(--red-dim)}
 .pi-info{flex:1;min-width:0}
-.pi-name{font-size:13px;font-weight:600;color:var(--g900)}
-.pi-role{font-size:11px;color:var(--g500);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pi-name{font-size:13px;font-weight:600;color:var(--text)}
+.pi-role{font-size:11px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pi-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
-.pi-loc{font-size:11px;color:var(--g400)}
-.dur-tag{display:inline-flex;align-items:center;background:var(--g100);color:var(--g600);padding:2px 7px;border-radius:20px;font-size:10px;font-weight:600}
-.pi-arr{color:var(--g400);font-size:10px;transition:transform .2s}
+.pi-loc{font-size:11px;color:var(--text3)}
+.dur-tag{display:inline-flex;align-items:center;background:var(--bg2);color:var(--text2);padding:2px 8px;border-radius:var(--rpill);font-size:10px;font-weight:600;border:1px solid var(--border)}
+.li-btn{
+  display:inline-flex;align-items:center;gap:4px;
+  background:var(--blue-dim);color:var(--blue);
+  padding:2px 9px;border-radius:var(--rpill);font-size:10px;font-weight:600;
+  text-decoration:none;border:1px solid rgba(59,130,246,.3);
+  transition:.15s;flex-shrink:0;
+}
+.li-btn:hover{background:var(--blue);color:#fff}
+.pi-arr{color:var(--text3);font-size:10px;transition:transform .2s}
 .pi.open .pi-arr{transform:rotate(180deg)}
 
 /* Profile detail */
-.pi-detail{display:none;padding:14px 12px;border-top:1px solid var(--g100);background:var(--g50)}
+.pi-detail{display:none;padding:14px 12px;border-top:1px solid var(--border);background:var(--bg2)}
 .pi.open .pi-detail{display:block}
 .det-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:600px){.det-grid{grid-template-columns:1fr}}
-.dl{font-size:10px;font-weight:700;color:var(--g400);letter-spacing:.6px;text-transform:uppercase;margin-bottom:8px}
-.about-box{background:#fff;border:1px solid var(--g200);border-radius:var(--rs);padding:10px 12px;font-size:12px;color:var(--g600);line-height:1.6;margin-bottom:14px}
-.exp-item{padding-bottom:9px;margin-bottom:9px;border-bottom:1px solid var(--g200)}
+.dl{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.6px;text-transform:uppercase;margin-bottom:8px}
+.about-box{background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);padding:10px 12px;font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:14px}
+.exp-item{padding-bottom:9px;margin-bottom:9px;border-bottom:1px solid var(--border)}
 .exp-item:last-child{border-bottom:none;padding-bottom:0;margin-bottom:0}
-.exp-title{font-size:12px;font-weight:600;color:var(--g800)}
-.exp-co{font-size:11px;color:var(--g500);margin-top:2px}
-.exp-desc{font-size:11px;color:var(--g600);margin-top:4px;line-height:1.5}
+.exp-title{font-size:12px;font-weight:600;color:var(--text)}
+.exp-co{font-size:11px;color:var(--text2);margin-top:2px}
+.exp-desc{font-size:11px;color:var(--text3);margin-top:4px;line-height:1.5}
 .skills-wrap{display:flex;flex-wrap:wrap;gap:4px}
-.stag{display:inline-block;padding:2px 8px;border-radius:4px;background:var(--blue-50);color:var(--blue);font-size:11px;font-weight:500}
+.stag{display:inline-block;padding:2px 9px;border-radius:var(--rpill);background:var(--blue-dim);color:var(--blue);font-size:11px;font-weight:500;border:1px solid rgba(59,130,246,.2)}
 .edu-item{margin-bottom:8px}.edu-item:last-child{margin-bottom:0}
-.edu-school{font-size:12px;font-weight:600;color:var(--g800)}
-.edu-deg{font-size:11px;color:var(--g500);margin-top:2px}
-.edu-yr{font-size:10px;color:var(--g400);margin-top:1px}
-.cert-item{font-size:11px;color:var(--g600);padding:3px 0}
+.edu-school{font-size:12px;font-weight:600;color:var(--text)}
+.edu-deg{font-size:11px;color:var(--text2);margin-top:2px}
+.edu-yr{font-size:10px;color:var(--text3);margin-top:1px}
+.cert-item{font-size:11px;color:var(--text2);padding:3px 0}
 
 /* OTP */
-.otp-panel{background:var(--blue-50);border:1.5px solid #93c5fd;border-radius:var(--rs);padding:12px 14px;margin-top:10px}
+.otp-panel{background:var(--blue-dim);border:1.5px solid rgba(59,130,246,.3);border-radius:var(--rs);padding:12px 14px;margin-top:10px}
 .otp-title{font-size:12px;font-weight:600;color:var(--blue);margin-bottom:8px}
 .otp-row{display:flex;gap:8px;align-items:center}
-.otp-input{flex:1;padding:8px 12px;border:1.5px solid #93c5fd;border-radius:6px;font-size:16px;letter-spacing:4px;font-weight:600;text-align:center;outline:none;font-family:inherit}
+.otp-input{flex:1;padding:9px 14px;border:1.5px solid rgba(59,130,246,.4);border-radius:var(--rpill);font-size:16px;letter-spacing:4px;font-weight:600;text-align:center;outline:none;font-family:inherit;background:var(--bg);color:var(--text)}
 .otp-input:focus{border-color:var(--blue)}
 
 /* Dashboard */
 .pg{max-width:920px;margin:0 auto;padding:30px 24px}
-.pg-title{font-size:18px;font-weight:700;color:var(--g900);margin-bottom:22px}
+.pg-title{font-size:18px;font-weight:700;color:var(--text);margin-bottom:22px}
 .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
 @media(max-width:700px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
-.stat-c{background:#fff;border:1px solid var(--g200);border-radius:var(--r);padding:18px 20px;box-shadow:var(--shadow)}
-.stat-lbl{font-size:10px;font-weight:700;color:var(--g400);letter-spacing:.6px;text-transform:uppercase;margin-bottom:8px}
-.stat-val{font-size:28px;font-weight:700;color:var(--g900);line-height:1}
-.stat-sub{font-size:11px;color:var(--g400);margin-top:5px}
-.dash-card{background:#fff;border:1px solid var(--g200);border-radius:var(--r);padding:18px 20px;box-shadow:var(--shadow);margin-bottom:14px}
-.dash-card-title{font-size:13px;font-weight:600;color:var(--g700);margin-bottom:14px}
+.stat-c{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;box-shadow:var(--shadow)}
+.stat-lbl{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.6px;text-transform:uppercase;margin-bottom:8px}
+.stat-val{font-size:28px;font-weight:700;color:var(--text);line-height:1}
+.stat-sub{font-size:11px;color:var(--text3);margin-top:5px}
+.dash-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;box-shadow:var(--shadow);margin-bottom:14px}
+.dash-card-title{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:14px}
 .kw-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .kw-row:last-child{margin-bottom:0}
-.kw-name{font-size:12px;font-weight:500;color:var(--g700);width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
-.kw-bar{flex:1;height:7px;background:var(--g100);border-radius:4px;overflow:hidden}
-.kw-fill{height:100%;background:var(--red);border-radius:4px;transition:width .5s}
-.kw-pct{font-size:11px;font-weight:600;color:var(--g600);width:36px;text-align:right;flex-shrink:0}
-.kw-cnt{font-size:11px;color:var(--g400);width:52px;text-align:right;flex-shrink:0}
-.act-item{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--g100)}
+.kw-name{font-size:12px;font-weight:500;color:var(--text2);width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+.kw-bar{flex:1;height:6px;background:var(--bg3);border-radius:var(--rpill);overflow:hidden}
+.kw-fill{height:100%;background:var(--red);border-radius:var(--rpill);transition:width .5s}
+.kw-pct{font-size:11px;font-weight:600;color:var(--text2);width:36px;text-align:right;flex-shrink:0}
+.kw-cnt{font-size:11px;color:var(--text3);width:52px;text-align:right;flex-shrink:0}
+.act-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
 .act-item:last-child{border-bottom:none}
 .act-dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0}
-.act-text{font-size:12px;color:var(--g700);flex:1}
-.act-kw{font-size:11px;color:var(--g400);flex-shrink:0}
-.act-dur{font-size:10px;color:var(--g400);flex-shrink:0}
+.act-text{font-size:12px;color:var(--text);flex:1}
+.act-kw{font-size:11px;color:var(--text3);flex-shrink:0}
+.act-dur{font-size:10px;color:var(--text3);flex-shrink:0}
 
 /* Match */
 .match-wrap{max-width:720px;margin:0 auto;padding:30px 24px}
-.card{background:#fff;border:1px solid var(--g200);border-radius:var(--r);padding:20px;box-shadow:var(--shadow);margin-bottom:14px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:20px;box-shadow:var(--shadow);margin-bottom:14px}
 .form-field{margin-bottom:14px}
-.form-label{display:block;font-size:11px;font-weight:600;color:var(--g700);margin-bottom:5px;letter-spacing:.3px;text-transform:uppercase}
-.form-input{width:100%;padding:9px 12px;border:1.5px solid var(--g200);border-radius:var(--rs);font-size:13px;font-family:inherit;color:var(--g800);outline:none;transition:.15s}
-.form-input:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(204,34,41,.1)}
+.form-label{display:block;font-size:11px;font-weight:600;color:var(--text2);margin-bottom:6px;letter-spacing:.4px;text-transform:uppercase}
+.form-input{
+  width:100%;padding:10px 16px;border:1.5px solid var(--border);border-radius:var(--rpill);
+  font-size:13px;font-family:inherit;color:var(--text);background:var(--bg3);
+  outline:none;transition:.15s;
+}
+.form-input:focus{border-color:var(--red);box-shadow:0 0 0 3px var(--red-dim)}
 select.form-input{cursor:pointer}
-textarea.form-input{resize:vertical;min-height:120px}
-.tab-bar{display:flex;border-bottom:1px solid var(--g200);margin-bottom:16px}
-.tab-btn{padding:8px 16px;font-size:13px;font-weight:500;color:var(--g400);border:none;background:none;cursor:pointer;font-family:inherit;border-bottom:2px solid transparent;margin-bottom:-1px;transition:.15s}
-.tab-btn.active{color:var(--red);border-bottom-color:var(--red)}
+textarea.form-input{resize:vertical;min-height:120px;border-radius:var(--rs)}
+.tab-bar{display:flex;gap:4px;margin-bottom:16px}
+.tab-btn{padding:7px 16px;font-size:12px;font-weight:600;color:var(--text2);border:1px solid var(--border);background:var(--bg3);cursor:pointer;font-family:inherit;border-radius:var(--rpill);transition:.15s}
+.tab-btn.active{background:var(--red-dim);color:var(--red);border-color:transparent}
+.tab-btn:hover:not(.active){background:var(--bg2)}
 .tp{display:none}.tp.active{display:block}
-.upload-zone{border:2px dashed var(--g200);border-radius:var(--rs);padding:28px;text-align:center;cursor:pointer;color:var(--g400);transition:.15s}
-.upload-zone:hover,.upload-zone.drag{border-color:var(--red);background:var(--red-50);color:var(--red)}
+.upload-zone{border:2px dashed var(--border2);border-radius:var(--rs);padding:28px;text-align:center;cursor:pointer;color:var(--text3);transition:.15s}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--red);background:var(--red-dim);color:var(--red)}
 .uz-icon{font-size:32px;margin-bottom:6px}
-.file-preview{background:var(--g50);border:1px solid var(--g200);border-radius:var(--rs);padding:9px 12px;font-size:12px;color:var(--g600);margin-top:8px;display:none;max-height:100px;overflow-y:auto;white-space:pre-wrap}
+.file-preview{background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);padding:9px 12px;font-size:12px;color:var(--text2);margin-top:8px;display:none;max-height:100px;overflow-y:auto;white-space:pre-wrap}
 
 /* Buttons */
-.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border-radius:var(--rs);font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;border:none;transition:.15s}
-.btn-red{background:var(--red);color:#fff}.btn-red:hover{background:var(--red-dark)}
-.btn-red:disabled{opacity:.45;cursor:not-allowed}
-.btn-outline{background:#fff;color:var(--g700);border:1px solid var(--g200)}.btn-outline:hover{background:var(--g50)}
-.btn-green{background:var(--green);color:#fff}.btn-green:hover{background:#15803d}
-.btn-sm{padding:5px 12px;font-size:12px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 20px;border-radius:var(--rpill);font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;border:none;transition:.15s}
+.btn-red{background:var(--red);color:#fff}.btn-red:hover{background:var(--red-dark);transform:translateY(-1px)}
+.btn-red:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn-outline{background:var(--bg3);color:var(--text);border:1px solid var(--border)}.btn-outline:hover{background:var(--bg2)}
+.btn-green{background:var(--green);color:#000;font-weight:700}.btn-green:hover{filter:brightness(1.1)}
+.btn-sm{padding:6px 14px;font-size:12px}
+.btn-blue{background:var(--blue-dim);color:var(--blue);border:1px solid rgba(59,130,246,.3)}.btn-blue:hover{background:var(--blue);color:#fff}
 
 /* Result cards */
-.result-card{border:1px solid var(--g200);border-radius:var(--rs);overflow:hidden;background:#fff;margin-bottom:8px}
+.result-card{border:1px solid var(--border);border-radius:var(--rs);overflow:hidden;background:var(--bg2);margin-bottom:8px}
 .result-top{display:grid;grid-template-columns:44px 1fr auto;align-items:center;padding:12px 14px;gap:12px}
 .result-rank{width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
-.result-rank.gold{background:#d97706}.result-rank.silver{background:#9ca3af}.result-rank.bronze{background:#b45309}
-.result-name{font-size:14px;font-weight:600}
-.result-meta{font-size:11px;color:var(--g400);margin-top:2px}
+.result-rank.gold{background:#d97706}.result-rank.silver{background:#6b7280}.result-rank.bronze{background:#92400e}
+.result-name{font-size:14px;font-weight:600;color:var(--text)}
+.result-meta{font-size:11px;color:var(--text3);margin-top:2px}
 .score-big{font-size:24px;font-weight:700;text-align:right}
-.score-sub{font-size:10px;color:var(--g400);text-align:right}
+.score-sub{font-size:10px;color:var(--text3);text-align:right}
 .result-tags{padding:0 14px 10px;display:flex;flex-wrap:wrap;gap:4px}
-.rtag{display:inline-block;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:500}
-.rtag-g{background:var(--green-50);color:var(--green)}
-.rtag-r{background:#fef2f2;color:#dc2626}
-.cred-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
-.cred-ACCEPT{background:var(--green-50);color:var(--green)}
-.cred-REVIEW{background:var(--yellow-50);color:var(--yellow)}
-.cred-SOFT_REJECT{background:#fef2f2;color:#dc2626}
+.rtag{display:inline-block;padding:2px 9px;border-radius:var(--rpill);font-size:11px;font-weight:500}
+.rtag-g{background:var(--green-dim);color:var(--green);border:1px solid rgba(34,197,94,.2)}
+.rtag-r{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.2)}
+.cred-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:var(--rpill);font-size:11px;font-weight:600}
+.cred-ACCEPT{background:var(--green-dim);color:var(--green)}
+.cred-REVIEW{background:var(--yellow-dim);color:var(--yellow)}
+.cred-SOFT_REJECT{background:rgba(239,68,68,.15);color:#f87171}
 
 /* Toasts — TOP RIGHT */
 #toasts{position:fixed;top:70px;right:20px;z-index:999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
-.toast{background:#fff;border:1px solid var(--g200);border-radius:10px;padding:11px 16px;font-size:13px;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:10px;min-width:260px;max-width:340px;animation:slideR .25s ease;pointer-events:auto}
-.toast.success{border-left:4px solid var(--green)}
-.toast.error{border-left:4px solid #dc2626}
-.toast.info{border-left:4px solid var(--blue)}
+.toast{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:12px 16px;font-size:13px;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:10px;min-width:260px;max-width:340px;animation:slideR .25s ease;pointer-events:auto}
+.toast.success{border-left:3px solid var(--green)}
+.toast.error{border-left:3px solid #ef4444}
+.toast.info{border-left:3px solid var(--blue)}
 @keyframes slideR{from{transform:translateX(110%);opacity:0}to{transform:none;opacity:1}}
 
 /* Empty */
-.empty{text-align:center;padding:40px 20px;color:var(--g400)}
+.empty{text-align:center;padding:40px 20px;color:var(--text3)}
 .empty-icon{font-size:36px;margin-bottom:10px}
-.empty-title{font-size:14px;font-weight:500;color:var(--g600)}
+.empty-title{font-size:14px;font-weight:500;color:var(--text2)}
 .empty-sub{font-size:12px;margin-top:4px}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--text3)}
 </style>
 </head>
 <body>
@@ -251,10 +286,8 @@ textarea.form-input{resize:vertical;min-height:120px}
   </div>
 </header>
 
-<!-- ══════════════════════════ SCRAPER TAB ══════════════════════════ -->
+<!-- ══════════════ SCRAPER TAB ══════════════ -->
 <div id="tab-scraper" class="tab active">
-
-  <!-- Hero search -->
   <div class="hero">
     <div class="hero-inner">
       <h1 class="hero-title">Find LinkedIn Candidates</h1>
@@ -279,15 +312,13 @@ textarea.form-input{resize:vertical;min-height:120px}
       </div>
     </div>
   </div>
-
-  <!-- Tasks inline -->
   <div class="tasks-wrap">
     <div class="tasks-title" id="tasks-title">Tasks</div>
     <div id="tasks-list"></div>
   </div>
 </div>
 
-<!-- ══════════════════════════ DASHBOARD TAB ═════════════════════════ -->
+<!-- ══════════════ DASHBOARD TAB ══════════════ -->
 <div id="tab-dashboard" class="tab">
   <div class="pg">
     <div class="pg-title">Dashboard</div>
@@ -299,20 +330,16 @@ textarea.form-input{resize:vertical;min-height:120px}
     </div>
     <div class="dash-card">
       <div class="dash-card-title">Keyword Progress</div>
-      <div id="dash-kw">
-        <div class="empty"><div class="empty-icon">📭</div><div class="empty-title">No tasks yet</div></div>
-      </div>
+      <div id="dash-kw"><div class="empty"><div class="empty-icon">📭</div><div class="empty-title">No tasks yet</div></div></div>
     </div>
     <div class="dash-card">
       <div class="dash-card-title">Recent Profiles</div>
-      <div id="dash-act">
-        <div class="empty"><div class="empty-title">No profiles scraped yet</div></div>
-      </div>
+      <div id="dash-act"><div class="empty"><div class="empty-title">No profiles scraped yet</div></div></div>
     </div>
   </div>
 </div>
 
-<!-- ══════════════════════════ MATCH TAB ═════════════════════════════ -->
+<!-- ══════════════ MATCH TAB ══════════════ -->
 <div id="tab-match" class="tab">
   <div class="match-wrap">
     <div class="pg-title">Match JD to Profiles</div>
@@ -323,7 +350,7 @@ textarea.form-input{resize:vertical;min-height:120px}
           <option value="">— Select a completed task —</option>
         </select>
       </div>
-      <div id="task-sel-hint" style="font-size:12px;color:var(--g400)"></div>
+      <div id="task-sel-hint" style="font-size:12px;color:var(--text3)"></div>
     </div>
     <div class="card" id="jd-card" style="display:none">
       <div class="dash-card-title" style="margin-bottom:14px">Job Description</div>
@@ -342,7 +369,7 @@ textarea.form-input{resize:vertical;min-height:120px}
              ondrop="handleDrop(event)">
           <div class="uz-icon">📄</div>
           <p style="font-size:13px;font-weight:500">Click to upload or drag &amp; drop</p>
-          <small style="font-size:11px">Supports .docx and .txt</small>
+          <small style="font-size:11px">.docx and .txt supported</small>
         </div>
         <input type="file" id="jd-file" accept=".docx,.txt,.md" style="display:none" onchange="onFileSelect(this)">
         <pre class="file-preview" id="file-preview"></pre>
@@ -359,122 +386,90 @@ textarea.form-input{resize:vertical;min-height:120px}
   </div>
 </div>
 
-<!-- Toasts -->
 <div id="toasts"></div>
 
 <script>
-// ── State ─────────────────────────────────────────────────────────────────
-const S = {
-  tasks: {},       // tid → task (no profiles key)
-  profiles: {},    // tid → profiles[]
-  polls: {},       // tid → interval id
-  rendered: {},    // tid → number of profiles already rendered
-  notified: new Set(),
-  mainPoll: null,
-  lastMatch: null,
-};
+const S = { tasks:{}, profiles:{}, polls:{}, rendered:{}, notified:new Set(), mainPoll:null, lastMatch:null };
 
-// ── Tab switch ────────────────────────────────────────────────────────────
 function switchTab(name, btn) {
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('tab-' + name).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
   btn.classList.add('active');
-  if (name === 'dashboard') renderDashboard();
-  if (name === 'match') populateMatchSelect();
+  if(name==='dashboard') renderDashboard();
+  if(name==='match') populateMatchSelect();
 }
 
-// ── Start task ─────────────────────────────────────────────────────────────
 async function startTask() {
-  const kw  = document.getElementById('kw').value.trim();
-  const cnt = parseInt(document.getElementById('cnt').value) || 10;
-  if (!kw) { toast('Please enter a keyword first', 'error'); return; }
-  const btn = document.getElementById('start-btn');
-  btn.disabled = true; btn.textContent = 'Starting…';
-  const fd = new FormData(); fd.append('keyword', kw); fd.append('count', cnt);
-  try {
-    await fetch('/api/tasks', { method: 'POST', body: fd });
-    document.getElementById('kw').value = '';
+  const kw=document.getElementById('kw').value.trim();
+  const cnt=parseInt(document.getElementById('cnt').value)||10;
+  if(!kw){toast('Please enter a keyword first','error');return;}
+  const btn=document.getElementById('start-btn');
+  btn.disabled=true;btn.textContent='Starting…';
+  const fd=new FormData();fd.append('keyword',kw);fd.append('count',cnt);
+  try{
+    await fetch('/api/tasks',{method:'POST',body:fd});
+    document.getElementById('kw').value='';
     toast(`Task started: "${kw}"`, 'success');
-    await refreshTasks();
-    startMainPoll();
-  } catch(e) { toast('Failed: ' + e.message, 'error'); }
-  btn.disabled = false; btn.textContent = '🚀 Start Scraping';
+    await refreshTasks();startMainPoll();
+  }catch(e){toast('Failed: '+e.message,'error');}
+  btn.disabled=false;btn.textContent='🚀 Start Scraping';
 }
 
-// ── Poll task list ─────────────────────────────────────────────────────────
 async function refreshTasks() {
-  try {
-    const list = await fetch('/api/tasks').then(r => r.json());
-    S.tasks = {};
-    list.forEach(t => S.tasks[t.id] = t);
-    renderTasks(list);
-    updatePill(list);
-    checkNotifs(list);
-    list.forEach(t => {
-      if (t.status === 'running' || t.status === 'awaiting_otp') startProfPoll(t.id);
-    });
-  } catch(e) {}
+  try{
+    const list=await fetch('/api/tasks').then(r=>r.json());
+    S.tasks={};list.forEach(t=>S.tasks[t.id]=t);
+    renderTasks(list);updatePill(list);checkNotifs(list);
+    list.forEach(t=>{if(t.status==='running'||t.status==='awaiting_otp'||t.status==='queued')startProfPoll(t.id);});
+  }catch(e){}
 }
 
 function startMainPoll() {
-  if (S.mainPoll) return;
-  S.mainPoll = setInterval(async () => {
+  if(S.mainPoll)return;
+  S.mainPoll=setInterval(async()=>{
     await refreshTasks();
-    const any = Object.values(S.tasks).some(t => t.status==='running'||t.status==='awaiting_otp');
-    if (!any) { clearInterval(S.mainPoll); S.mainPoll = null; }
-  }, 3000);
+    const any=Object.values(S.tasks).some(t=>t.status==='running'||t.status==='awaiting_otp'||t.status==='queued');
+    if(!any){clearInterval(S.mainPoll);S.mainPoll=null;}
+  },3000);
 }
 
-// ── Render task list ───────────────────────────────────────────────────────
 function renderTasks(list) {
-  const el   = document.getElementById('tasks-list');
-  const ttl  = document.getElementById('tasks-title');
-  if (!list.length) {
-    el.innerHTML = `<div class="empty"><div class="empty-icon">📭</div><div class="empty-title">No tasks yet</div><div class="empty-sub">Enter a keyword above to start</div></div>`;
-    ttl.style.display = 'none'; return;
+  const el=document.getElementById('tasks-list');
+  const ttl=document.getElementById('tasks-title');
+  if(!list.length){
+    el.innerHTML=`<div class="empty"><div class="empty-icon">📭</div><div class="empty-title">No tasks yet</div><div class="empty-sub">Enter a keyword above to start</div></div>`;
+    ttl.style.display='none';return;
   }
-  ttl.style.display = 'block';
-
-  // Preserve expand state
-  const openLogs = new Set([...document.querySelectorAll('.ltog.open')].map(e => e.dataset.tid));
-  const openProf = new Set([...document.querySelectorAll('.ptog.open')].map(e => e.dataset.tid));
-  const openPi   = new Set([...document.querySelectorAll('.pi.open')].map(e => e.dataset.pid));
-
-  list = [...list].sort((a,b) => (a.status!=='running')-(b.status!=='running'));
-  el.innerHTML = list.map(t => buildCard(t, openLogs.has(t.id), openProf.has(t.id))).join('');
-
-  list.forEach(t => {
-    if (S.profiles[t.id]) appendProfiles(t.id, S.profiles[t.id], openPi, true);
-  });
-  openLogs.forEach(tid => {
-    const log = document.querySelector(`.task-log[data-tid="${tid}"]`);
-    if (log) log.scrollTop = log.scrollHeight;
-  });
+  ttl.style.display='block';
+  const openLogs=new Set([...document.querySelectorAll('.ltog.open')].map(e=>e.dataset.tid));
+  const openProf=new Set([...document.querySelectorAll('.ptog.open')].map(e=>e.dataset.tid));
+  const openPi=new Set([...document.querySelectorAll('.pi.open')].map(e=>e.dataset.pid));
+  list=[...list].sort((a,b)=>(a.status!=='running')-(b.status!=='running'));
+  el.innerHTML=list.map(t=>buildCard(t,openLogs.has(t.id),openProf.has(t.id))).join('');
+  list.forEach(t=>{if(S.profiles[t.id])appendProfiles(t.id,S.profiles[t.id],openPi,true);});
+  openLogs.forEach(tid=>{const l=document.querySelector(`.task-log[data-tid="${tid}"]`);if(l)l.scrollTop=l.scrollHeight;});
 }
 
-function buildCard(t, logsOpen, profOpen) {
-  const pct  = Math.round(t.progress / Math.max(t.total,1) * 100);
-  const fill = t.status==='completed' ? 'done' : (t.status==='running'||t.status==='awaiting_otp') ? 'anim' : '';
-  const logs = (t.logs||[]).slice(-30).map(l => {
-    const c = l.includes('ERROR') ? 'log-err' : l.includes('Scraped')||l.includes('Done') ? 'log-ok' : l.includes('OTP')||l.includes('warn') ? 'log-warn' : '';
-    return `<div class="${c}">${esc(l)}</div>`;
-  }).join('') || '<span style="color:#475569">Waiting for logs…</span>';
-
-  const otp = t.status==='awaiting_otp' ? `
+function buildCard(t,logsOpen,profOpen) {
+  const pct=Math.round(t.progress/Math.max(t.total,1)*100);
+  const fill=t.status==='completed'?'done':(t.status==='running'||t.status==='awaiting_otp')?'anim':t.status==='queued'?'queued':'';
+  const logs=(t.logs||[]).slice(-30).map(l=>{
+    const c=/\| ERROR\s+\|/.test(l)||/\| CRITICAL\s*\|/.test(l)?'log-err':/\| WARNING\s*\|/.test(l)?'log-warn':/\| SUCCESS\s*\|/.test(l)||/\| INFO\s+\|/.test(l)&&(l.includes('Scraped')||l.includes('Done')||l.includes('profile')||l.includes('verified'))?'log-ok':/\| DEBUG\s+\|/.test(l)?'log-dbg':'';
+    return`<div class="${c}">${esc(l)}</div>`;
+  }).join('')||'<span style="color:var(--text3)">Waiting for logs…</span>';
+  const otp=t.status==='awaiting_otp'?`
     <div class="otp-panel">
       <div class="otp-title">🔐 LinkedIn requires verification — enter the code sent to your email/phone</div>
       <div class="otp-row">
         <input class="otp-input" id="otp-${t.id}" type="text" maxlength="8" placeholder="123456" autocomplete="one-time-code">
         <button class="btn btn-red btn-sm" onclick="submitOtp('${t.id}')">Submit</button>
       </div>
-    </div>` : '';
-
-  const err = t.status==='error' ? `<div style="color:#dc2626;font-size:12px;margin-top:8px">❌ ${esc(t.error||'Unknown error')}</div>` : '';
-  const dl  = t.status==='completed' ? `<a class="btn btn-outline btn-sm" href="/api/tasks/${t.id}/download" download>⬇️ Download JSON</a>` : '';
-  const mtc = t.status==='completed' ? `<button class="btn btn-green btn-sm" onclick="goMatch('${t.id}')">📊 Match JD</button>` : '';
-
-  return `
+    </div>`:'';
+  const err=t.status==='error'?`<div style="color:#f87171;font-size:12px;margin-top:8px">❌ ${esc(t.error||'Unknown error')}</div>`:'';
+  const dl=t.status==='completed'?`<a class="btn btn-outline btn-sm" href="/api/tasks/${t.id}/download" download>⬇️ Download JSON</a>`:'';
+  const mtc=t.status==='completed'?`<button class="btn btn-green btn-sm" onclick="goMatch('${t.id}')">📊 Match JD</button>`:'';
+  return`
 <div class="tc ${t.status}">
   <div class="tc-head">
     <div class="tc-dot dot-${t.status}"></div>
@@ -485,98 +480,78 @@ function buildCard(t, logsOpen, profOpen) {
   <div class="tc-bar"><div class="tc-fill ${fill}" style="width:${pct}%"></div></div>
   <div class="tc-body">
     ${otp}${err}
-
     <div class="tog ltog ${logsOpen?'open':''}" data-tid="${t.id}" onclick="togEl(this)">
       <span class="tog-label">📋 Logs</span>
       <span class="tog-right"><span class="tog-cnt">${(t.logs||[]).length}</span><span class="tog-arr">▼</span></span>
     </div>
-    <div class="tog-body">
-      <div class="task-log" data-tid="${t.id}">${logs}</div>
-    </div>
-
+    <div class="tog-body"><div class="task-log" data-tid="${t.id}">${logs}</div></div>
     <div class="tog ptog ${profOpen?'open':''}" data-tid="${t.id}" onclick="togEl(this)">
       <span class="tog-label">👥 Profiles</span>
       <span class="tog-right"><span class="tog-cnt" id="pc-${t.id}">${(S.profiles[t.id]||[]).length}</span><span class="tog-arr">▼</span></span>
     </div>
-    <div class="tog-body">
-      <div id="pl-${t.id}"><div style="font-size:12px;color:var(--g400);padding:6px 0">Waiting for profiles…</div></div>
-    </div>
-
-    ${dl||mtc ? `<div style="display:flex;gap:8px;margin-top:10px">${dl}${mtc}</div>` : ''}
+    <div class="tog-body"><div id="pl-${t.id}"><div style="font-size:12px;color:var(--text3);padding:6px 0">Waiting for profiles…</div></div></div>
+    ${dl||mtc?`<div style="display:flex;gap:8px;margin-top:12px">${dl}${mtc}</div>`:''}
   </div>
 </div>`;
 }
 
 function togEl(el) {
   el.classList.toggle('open');
-  if (el.classList.contains('ltog') && el.classList.contains('open')) {
-    const log = document.querySelector(`.task-log[data-tid="${el.dataset.tid}"]`);
-    if (log) log.scrollTop = log.scrollHeight;
+  if(el.classList.contains('ltog')&&el.classList.contains('open')){
+    const l=document.querySelector(`.task-log[data-tid="${el.dataset.tid}"]`);
+    if(l)l.scrollTop=l.scrollHeight;
   }
 }
 
-// ── Profile polling ───────────────────────────────────────────────────────
 function startProfPoll(tid) {
-  if (S.polls[tid]) return;
-  S.polls[tid] = setInterval(async () => {
-    try {
-      const d = await fetch(`/api/tasks/${tid}/profiles`).then(r => r.json());
-      S.profiles[tid] = d.profiles || [];
-      appendProfiles(tid, S.profiles[tid], new Set(), false);
-      const badge = document.getElementById('pc-' + tid);
-      if (badge) badge.textContent = S.profiles[tid].length;
-      if (d.status==='completed'||d.status==='error') { clearInterval(S.polls[tid]); delete S.polls[tid]; }
-    } catch(e) {}
-  }, 2000);
+  if(S.polls[tid])return;
+  S.polls[tid]=setInterval(async()=>{
+    try{
+      const d=await fetch(`/api/tasks/${tid}/profiles`).then(r=>r.json());
+      S.profiles[tid]=d.profiles||[];
+      appendProfiles(tid,S.profiles[tid],new Set(),false);
+      const b=document.getElementById('pc-'+tid);if(b)b.textContent=S.profiles[tid].length;
+      if(d.status==='completed'||d.status==='error'){clearInterval(S.polls[tid]);delete S.polls[tid];}
+    }catch(e){}
+  },2000);
 }
 
-function appendProfiles(tid, profiles, openPids, fullReset) {
-  const wrap = document.getElementById('pl-' + tid);
-  if (!wrap) return;
-  if (!profiles.length) { wrap.innerHTML = '<div style="font-size:12px;color:var(--g400);padding:6px 0">No profiles yet…</div>'; return; }
-  if (fullReset) { S.rendered[tid] = 0; wrap.innerHTML = ''; }
-  const start = S.rendered[tid] || 0;
-  if (start >= profiles.length) return;
-  profiles.slice(start).forEach((p, i) => {
-    const idx = start + i;
-    const key = tid + '-' + idx;
-    wrap.insertAdjacentHTML('beforeend', buildProfItem(p, key, openPids.has(key)));
+function appendProfiles(tid,profiles,openPids,fullReset) {
+  const wrap=document.getElementById('pl-'+tid);if(!wrap)return;
+  if(!profiles.length){wrap.innerHTML='<div style="font-size:12px;color:var(--text3);padding:6px 0">No profiles yet…</div>';return;}
+  if(fullReset){S.rendered[tid]=0;wrap.innerHTML='';}
+  const start=S.rendered[tid]||0;
+  if(start>=profiles.length)return;
+  profiles.slice(start).forEach((p,i)=>{
+    const key=tid+'-'+(start+i);
+    wrap.insertAdjacentHTML('beforeend',buildProfItem(p,key,openPids.has(key)));
   });
-  S.rendered[tid] = profiles.length;
+  S.rendered[tid]=profiles.length;
 }
 
-function buildProfItem(p, key, isOpen) {
-  const name = p.full_name || '—';
-  const ini  = name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
-  const role = [p.current_title, p.current_company].filter(Boolean).join(' @ ');
-
-  // Experience
-  const exp = (p.experience||[]).slice(0,5).map(e => `
+function buildProfItem(p,key,isOpen) {
+  const name=p.full_name||'—';
+  const ini=name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+  const role=[p.current_title,p.current_company].filter(Boolean).join(' @ ');
+  const liBtn=p.profile_url
+    ?`<a class="li-btn" href="${esc(p.profile_url)}" target="_blank" onclick="event.stopPropagation()">🔗 LinkedIn</a>`
+    :'';
+  const exp=(p.experience||[]).slice(0,5).map(e=>`
     <div class="exp-item">
       <div class="exp-title">${esc(e.title||'—')}</div>
       <div class="exp-co">${esc(e.company||'')}${(e.start_date||e.end_date)?` · ${e.start_date||''}–${e.end_date||'Present'}`:''}${e.duration_text?' · '+esc(e.duration_text):''}</div>
       ${e.description?`<div class="exp-desc">${esc(e.description.substring(0,180))}${e.description.length>180?'…':''}</div>`:''}
-    </div>`).join('') || '<div style="font-size:12px;color:var(--g400)">No data</div>';
-
-  // Skills
-  const skills = (p.skills||[]).slice(0,20).map(s=>`<span class="stag">${esc(typeof s==='string'?s:s.name||'')}</span>`).join('');
-  const skillsHtml = skills || '<div style="font-size:12px;color:var(--g400)">No data</div>';
-
-  // Education
-  const eduHtml = (p.education||[]).map(e=>`
+    </div>`).join('')||'<div style="font-size:12px;color:var(--text3)">No data</div>';
+  const skills=(p.skills||[]).slice(0,20).map(s=>`<span class="stag">${esc(typeof s==='string'?s:s.name||'')}</span>`).join('');
+  const eduHtml=(p.education||[]).map(e=>`
     <div class="edu-item">
-      <div class="edu-school">${esc(e.school||'—')}</div>
+      <div class="edu-school">${esc(e.institution||'—')}</div>
       <div class="edu-deg">${esc([e.degree,e.field_of_study].filter(Boolean).join(' · '))}</div>
       <div class="edu-yr">${esc([e.start_year,e.end_year].filter(Boolean).join(' – '))}</div>
-    </div>`).join('') || '<div style="font-size:12px;color:var(--g400)">No data</div>';
-
-  // Certs
-  const certHtml = (p.certifications||[]).map(c=>`<div class="cert-item">🏅 ${esc(typeof c==='string'?c:c.name||'')}${c.issuer?' · '+esc(c.issuer):''}</div>`).join('');
-
-  const about = p.about ? `<div class="about-box">${esc(p.about.substring(0,300))}${p.about.length>300?'…':''}</div>` : '';
-  const link  = p.linkedin_url ? `<div style="margin-top:10px"><a href="${esc(p.linkedin_url)}" target="_blank" style="font-size:11px;color:var(--blue);text-decoration:none">🔗 LinkedIn Profile</a></div>` : '';
-
-  return `
+    </div>`).join('')||'<div style="font-size:12px;color:var(--text3)">No data</div>';
+  const certHtml=(p.certifications||[]).map(c=>`<div class="cert-item">🏅 ${esc(typeof c==='string'?c:c.name||'')}${c.issuer?' · '+esc(c.issuer):''}</div>`).join('');
+  const about=p.about?`<div class="about-box">${esc(p.about.substring(0,300))}${p.about.length>300?'…':''}</div>`:'';
+  return`
 <div class="pi ${isOpen?'open':''}" data-pid="${key}">
   <div class="pi-head" onclick="this.parentElement.classList.toggle('open')">
     <div class="pi-av">${ini}</div>
@@ -587,6 +562,7 @@ function buildProfItem(p, key, isOpen) {
     <div class="pi-right">
       <span class="pi-loc">${esc(p.location||'')}</span>
       ${p.duration_s?`<span class="dur-tag">⏱ ${p.duration_s}s</span>`:''}
+      ${liBtn}
       <span class="pi-arr">▼</span>
     </div>
   </div>
@@ -594,170 +570,149 @@ function buildProfItem(p, key, isOpen) {
     ${about}
     <div class="det-grid">
       <div>
-        <div class="dl">Experience</div>
-        ${exp}
+        <div class="dl">Experience</div>${exp}
       </div>
       <div>
         <div class="dl">Skills</div>
-        <div class="skills-wrap">${skillsHtml}</div>
-        <div class="dl" style="margin-top:14px">Education</div>
-        ${eduHtml}
+        <div class="skills-wrap">${skills||'<span style="font-size:12px;color:var(--text3)">No data</span>'}</div>
+        <div class="dl" style="margin-top:14px">Education</div>${eduHtml}
         ${certHtml?`<div class="dl" style="margin-top:14px">Certifications</div>${certHtml}`:''}
-        ${link}
       </div>
     </div>
   </div>
 </div>`;
 }
 
-// ── Dashboard ─────────────────────────────────────────────────────────────
 function renderDashboard() {
-  const tasks = Object.values(S.tasks);
-  const total  = tasks.reduce((s,t) => s + t.progress, 0);
-  const active = tasks.filter(t => t.status==='running'||t.status==='awaiting_otp').length;
-
-  let dsum = 0, dcnt = 0;
-  Object.values(S.profiles).forEach(arr => arr.forEach(p => { if(p.duration_s>0){dsum+=p.duration_s;dcnt++;} }));
-
-  document.getElementById('d-total').textContent = total;
-  document.getElementById('d-tasks').textContent = tasks.length;
-  document.getElementById('d-active').textContent = active;
-  document.getElementById('d-avg').textContent = dcnt ? (dsum/dcnt).toFixed(1)+'s' : '—';
-
-  const kwEl = document.getElementById('dash-kw');
-  kwEl.innerHTML = tasks.length ? tasks.map(t => {
-    const pct = Math.round(t.progress/Math.max(t.total,1)*100);
-    const col = t.status==='completed'?'var(--green)':t.status==='error'?'#dc2626':'var(--red)';
-    return `<div class="kw-row">
+  const tasks=Object.values(S.tasks);
+  const total=tasks.reduce((s,t)=>s+t.progress,0);
+  const active=tasks.filter(t=>t.status==='running'||t.status==='awaiting_otp').length;
+  let dsum=0,dcnt=0;
+  Object.values(S.profiles).forEach(arr=>arr.forEach(p=>{if(p.duration_s>0){dsum+=p.duration_s;dcnt++;}}));
+  document.getElementById('d-total').textContent=total;
+  document.getElementById('d-tasks').textContent=tasks.length;
+  document.getElementById('d-active').textContent=active;
+  document.getElementById('d-avg').textContent=dcnt?(dsum/dcnt).toFixed(1)+'s':'—';
+  const kwEl=document.getElementById('dash-kw');
+  kwEl.innerHTML=tasks.length?tasks.map(t=>{
+    const pct=Math.round(t.progress/Math.max(t.total,1)*100);
+    const col=t.status==='completed'?'var(--green)':t.status==='error'?'#ef4444':'var(--red)';
+    return`<div class="kw-row">
       <div class="kw-name">${esc(t.keyword)}</div>
       <div class="kw-bar"><div class="kw-fill" style="width:${pct}%;background:${col}"></div></div>
       <div class="kw-pct">${pct}%</div>
       <div class="kw-cnt">${t.progress}/${t.total}</div>
     </div>`;
-  }).join('') : '<div class="empty"><div class="empty-icon">📭</div><div class="empty-title">No tasks yet</div></div>';
-
-  const all = [];
-  Object.entries(S.profiles).forEach(([tid, arr]) => {
-    const kw = S.tasks[tid]?.keyword || tid;
-    arr.forEach(p => all.push({p, kw}));
-  });
-  const actEl = document.getElementById('dash-act');
-  actEl.innerHTML = all.length ? all.slice(-20).reverse().map(({p,kw}) => `
+  }).join(''):'<div class="empty"><div class="empty-icon">📭</div><div class="empty-title">No tasks yet</div></div>';
+  const all=[];
+  Object.entries(S.profiles).forEach(([tid,arr])=>{const kw=S.tasks[tid]?.keyword||tid;arr.forEach(p=>all.push({p,kw}));});
+  const actEl=document.getElementById('dash-act');
+  actEl.innerHTML=all.length?all.slice(-20).reverse().map(({p,kw})=>`
     <div class="act-item">
       <div class="act-dot"></div>
-      <div class="act-text">${esc(p.full_name||'—')} <span style="color:var(--g500)">·</span> ${esc(p.current_title||'—')}</div>
+      <div class="act-text">${esc(p.full_name||'—')} <span style="color:var(--text3)">·</span> ${esc(p.current_title||'—')}</div>
       <div class="act-kw">${esc(kw)}</div>
       ${p.duration_s?`<div class="act-dur">⏱ ${p.duration_s}s</div>`:''}
-    </div>`).join('')
-    : '<div class="empty"><div class="empty-title">No profiles scraped yet</div></div>';
+    </div>`).join(''):'<div class="empty"><div class="empty-title">No profiles scraped yet</div></div>';
 }
 
-// ── Header pill ───────────────────────────────────────────────────────────
 function updatePill(list) {
-  const n = list.filter(t=>t.status==='running'||t.status==='awaiting_otp').length;
-  const pill = document.getElementById('run-pill');
-  pill.classList.toggle('show', n>0);
-  document.getElementById('run-txt').textContent = n + ' running';
+  const running=list.filter(t=>t.status==='running'||t.status==='awaiting_otp').length;
+  const queued=list.filter(t=>t.status==='queued').length;
+  const n=running+queued;
+  document.getElementById('run-pill').classList.toggle('show',n>0);
+  document.getElementById('run-txt').textContent=queued?`${running} running · ${queued} queued`:`${running} running`;
 }
 
 function checkNotifs(list) {
-  list.forEach(t => {
-    const k = t.id+':'+t.status;
-    if (S.notified.has(k)) return;
-    if (t.status==='completed') { toast(`✅ "${t.keyword}" complete — ${t.progress} profiles`, 'success'); S.notified.add(k); }
-    else if (t.status==='error') { toast(`❌ "${t.keyword}" failed`, 'error'); S.notified.add(k); }
-    else if (t.status==='awaiting_otp') { toast(`🔐 "${t.keyword}" — OTP required`, 'info'); S.notified.add(k); }
+  list.forEach(t=>{
+    const k=t.id+':'+t.status;if(S.notified.has(k))return;
+    if(t.status==='completed'){toast(`✅ "${t.keyword}" complete — ${t.progress} profiles`,'success');S.notified.add(k);}
+    else if(t.status==='error'){toast(`❌ "${t.keyword}" failed`,'error');S.notified.add(k);}
+    else if(t.status==='awaiting_otp'){toast(`🔐 "${t.keyword}" — OTP required`,'info');S.notified.add(k);}
   });
 }
 
-// ── OTP ──────────────────────────────────────────────────────────────────
 async function submitOtp(tid) {
-  const v = document.getElementById('otp-'+tid)?.value.trim();
-  if (!v) { toast('Enter the OTP code', 'error'); return; }
-  const fd = new FormData(); fd.append('code', v);
-  const r = await fetch(`/api/tasks/${tid}/otp`, {method:'POST',body:fd});
-  r.ok ? toast('OTP submitted', 'success') : toast('OTP failed', 'error');
+  const v=document.getElementById('otp-'+tid)?.value.trim();
+  if(!v){toast('Enter the OTP code','error');return;}
+  const fd=new FormData();fd.append('code',v);
+  const r=await fetch(`/api/tasks/${tid}/otp`,{method:'POST',body:fd});
+  r.ok?toast('OTP submitted','success'):toast('OTP failed','error');
 }
 
-// ── Match tab ─────────────────────────────────────────────────────────────
 function populateMatchSelect() {
-  const sel  = document.getElementById('task-sel');
-  const done = Object.values(S.tasks).filter(t => t.status==='completed');
-  sel.innerHTML = '<option value="">— Select a completed task —</option>' +
-    done.map(t => `<option value="${t.id}">${esc(t.keyword)} (${t.progress} profiles · ${t.started_at})</option>`).join('');
-  if (window._pendingMid) { sel.value = window._pendingMid; window._pendingMid = null; onTaskSel(); }
+  const sel=document.getElementById('task-sel');
+  const done=Object.values(S.tasks).filter(t=>t.status==='completed');
+  sel.innerHTML='<option value="">— Select a completed task —</option>'+
+    done.map(t=>`<option value="${t.id}">${esc(t.keyword)} (${t.progress} profiles · ${t.started_at})</option>`).join('');
+  if(window._pendingMid){sel.value=window._pendingMid;window._pendingMid=null;onTaskSel();}
 }
 
 function onTaskSel() {
-  const tid = document.getElementById('task-sel').value;
-  const t   = S.tasks[tid];
-  document.getElementById('task-sel-hint').textContent = t ? `${t.progress} profiles scraped` : '';
-  document.getElementById('jd-card').style.display = t?'block':'none';
-  document.getElementById('match-run-wrap').style.display = t?'block':'none';
-  document.getElementById('match-results').style.display = 'none';
+  const tid=document.getElementById('task-sel').value;
+  const t=S.tasks[tid];
+  document.getElementById('task-sel-hint').textContent=t?`${t.progress} profiles scraped`:'';
+  document.getElementById('jd-card').style.display=t?'block':'none';
+  document.getElementById('match-run-wrap').style.display=t?'block':'none';
+  document.getElementById('match-results').style.display='none';
 }
 
-function goMatch(tid) { window._pendingMid = tid; document.querySelectorAll('.nav-btn')[2].click(); }
+function goMatch(tid){window._pendingMid=tid;document.querySelectorAll('.nav-btn')[2].click();}
 
-function switchJdTab(n, btn) {
-  document.querySelectorAll('.tp').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+function switchJdTab(n,btn) {
+  document.querySelectorAll('.tp').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
   document.getElementById('jd-'+n+'-tab').classList.add('active');
   btn.classList.add('active');
 }
 
 function onFileSelect(inp) {
-  const f = inp.files[0]; if (!f) return;
-  const r = new FileReader();
-  r.onload = e => {
-    const pre = document.getElementById('file-preview');
-    pre.style.display='block';
-    pre.textContent = f.name.endsWith('.docx') ? `📄 ${f.name} (parsed server-side)` : e.target.result.substring(0,300);
-  };
+  const f=inp.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=e=>{const pre=document.getElementById('file-preview');pre.style.display='block';
+    pre.textContent=f.name.endsWith('.docx')?`📄 ${f.name} (parsed server-side)`:e.target.result.substring(0,300);};
   r.readAsText(f);
 }
 
 function handleDrop(e) {
-  e.preventDefault();
-  document.getElementById('upload-zone').classList.remove('drag');
-  const f = e.dataTransfer.files[0];
-  if (f) { const dt=new DataTransfer();dt.items.add(f);const i=document.getElementById('jd-file');i.files=dt.files;onFileSelect(i); }
+  e.preventDefault();document.getElementById('upload-zone').classList.remove('drag');
+  const f=e.dataTransfer.files[0];
+  if(f){const dt=new DataTransfer();dt.items.add(f);const i=document.getElementById('jd-file');i.files=dt.files;onFileSelect(i);}
 }
 
 async function runMatch() {
-  const tid = document.getElementById('task-sel').value;
-  if (!tid) { toast('Select a task first','error'); return; }
-  const pTab = document.getElementById('jd-paste-tab').classList.contains('active');
-  const txt  = document.getElementById('jd-paste').value.trim();
-  const finp = document.getElementById('jd-file');
-  if (pTab && !txt) { toast('Paste some JD text first','error'); return; }
-  if (!pTab && !finp.files.length) { toast('Upload a JD file first','error'); return; }
-  const btn = event.currentTarget; btn.disabled=true; btn.textContent='Running…';
-  const fd = new FormData();
-  if (pTab) fd.append('jd_text', txt); else fd.append('jd_file', finp.files[0]);
-  try {
-    const res = await fetch(`/api/tasks/${tid}/match`,{method:'POST',body:fd});
-    if (!res.ok){const e=await res.json();throw new Error(e.detail||res.statusText);}
-    const d = await res.json();
-    S.lastMatch = d; renderMatchResults(d);
-    toast(`Matching complete — ${d.results.length} candidates`, 'success');
-  } catch(e) { toast('Error: '+e.message,'error'); }
-  btn.disabled=false; btn.textContent='⚡ Run Credibility Filter + Matching';
+  const tid=document.getElementById('task-sel').value;if(!tid){toast('Select a task first','error');return;}
+  const pTab=document.getElementById('jd-paste-tab').classList.contains('active');
+  const txt=document.getElementById('jd-paste').value.trim();
+  const finp=document.getElementById('jd-file');
+  if(pTab&&!txt){toast('Paste some JD text first','error');return;}
+  if(!pTab&&!finp.files.length){toast('Upload a JD file first','error');return;}
+  const btn=event.currentTarget;btn.disabled=true;btn.textContent='Running…';
+  const fd=new FormData();
+  if(pTab)fd.append('jd_text',txt);else fd.append('jd_file',finp.files[0]);
+  try{
+    const res=await fetch(`/api/tasks/${tid}/match`,{method:'POST',body:fd});
+    if(!res.ok){const e=await res.json();throw new Error(e.detail||res.statusText);}
+    const d=await res.json();S.lastMatch=d;renderMatchResults(d);
+    toast(`Matching complete — ${d.results.length} candidates`,'success');
+  }catch(e){toast('Error: '+e.message,'error');}
+  btn.disabled=false;btn.textContent='⚡ Run Credibility Filter + Matching';
 }
 
 function renderMatchResults(d) {
   document.getElementById('match-results').style.display='block';
-  const s = d.stats;
+  const s=d.stats;
   document.getElementById('match-stats').innerHTML=`
     <div class="stat-c"><div class="stat-lbl">Total</div><div class="stat-val">${s.total}</div></div>
     <div class="stat-c"><div class="stat-lbl">Passed Credibility</div><div class="stat-val">${s.passed_credibility}</div></div>
     <div class="stat-c"><div class="stat-lbl">Shortlist</div><div class="stat-val">${s.shortlist}</div></div>`;
-  document.getElementById('match-list').innerHTML = d.results.length ? d.results.map(r=>{
-    const rc = r.rank===1?'gold':r.rank===2?'silver':r.rank===3?'bronze':'';
-    const sc = r.score>=70?'var(--green)':r.score>=50?'var(--yellow)':'#dc2626';
-    const st = (r.skills_matched||[]).map(s=>`<span class="rtag rtag-g">✓ ${esc(s)}</span>`).join('');
-    const gt = (r.skill_gaps||[]).map(s=>`<span class="rtag rtag-r">✗ ${esc(s)}</span>`).join('');
-    return `<div class="result-card">
+  document.getElementById('match-list').innerHTML=d.results.length?d.results.map(r=>{
+    const rc=r.rank===1?'gold':r.rank===2?'silver':r.rank===3?'bronze':'';
+    const sc=r.score>=70?'var(--green)':r.score>=50?'var(--yellow)':'#f87171';
+    const st=(r.skills_matched||[]).map(s=>`<span class="rtag rtag-g">✓ ${esc(s)}</span>`).join('');
+    const gt=(r.skill_gaps||[]).map(s=>`<span class="rtag rtag-r">✗ ${esc(s)}</span>`).join('');
+    return`<div class="result-card">
       <div class="result-top">
         <div class="result-rank ${rc}">#${r.rank}</div>
         <div><div class="result-name">${esc(r.name)}</div>
@@ -766,33 +721,30 @@ function renderMatchResults(d) {
         <div><div class="score-big" style="color:${sc}">${r.score}</div><div class="score-sub">/ 100</div></div>
       </div>
       <div class="result-tags">${st}${gt}</div>
-      ${r.narrative?`<div style="padding:0 14px 10px;font-size:12px;color:var(--g600)">${esc(r.narrative)}</div>`:''}
+      ${r.narrative?`<div style="padding:0 14px 10px;font-size:12px;color:var(--text2)">${esc(r.narrative)}</div>`:''}
     </div>`;
-  }).join('') : '<div class="empty"><div class="empty-icon">🔍</div><div class="empty-title">No candidates matched</div></div>';
+  }).join(''):'<div class="empty"><div class="empty-icon">🔍</div><div class="empty-title">No candidates matched</div></div>';
 }
 
 function downloadCSV() {
-  if (!S.lastMatch) return;
+  if(!S.lastMatch)return;
   const rows=[['rank','name','score','credibility','cred_score','skills','gaps']];
   S.lastMatch.results.forEach(r=>rows.push([r.rank,r.name,r.score,r.credibility_verdict,r.credibility_score,(r.skills_matched||[]).join('; '),(r.skill_gaps||[]).join('; ')]));
   const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
   Object.assign(document.createElement('a'),{href:'data:text/csv;charset=utf-8,'+encodeURIComponent(csv),download:'results.csv'}).click();
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────────
-function toast(msg, type='info') {
+function toast(msg,type='info') {
   const icons={success:'✅',error:'❌',info:'ℹ️'};
   const el=document.createElement('div');
   el.className=`toast ${type}`;
   el.innerHTML=`<span>${icons[type]||'ℹ️'}</span><span>${esc(msg)}</span>`;
   document.getElementById('toasts').appendChild(el);
-  setTimeout(()=>el.remove(), 4500);
+  setTimeout(()=>el.remove(),4500);
 }
-function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 
-// ── Boot ──────────────────────────────────────────────────────────────────
-refreshTasks();
-startMainPoll();
+refreshTasks();startMainPoll();
 </script>
 </body>
 </html>

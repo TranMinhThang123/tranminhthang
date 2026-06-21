@@ -33,6 +33,7 @@ from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from loguru import logger
 
 app = FastAPI(title="Techcombank Recruitment AI API")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
@@ -44,16 +45,37 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 _TASKS: dict[str, dict] = {}
 _LOCK = threading.Lock()
 
+# Ensures only one Chrome instance runs at a time (SingletonLock prevention).
+# Tasks queue up and run sequentially — second task waits for first to finish.
+_SCRAPER_LOCK = threading.Lock()
+
+# ── Loguru → UI log bridge ────────────────────────────────────────────────────
+# Each scrape thread sets _thread_local.task_id so the sink knows which task
+# owns the current loguru record. This mirrors the console output into the UI.
+_thread_local = threading.local()
+
+
+def _loguru_task_sink(message):
+    tid = getattr(_thread_local, "task_id", None)
+    if tid is None:
+        return
+    with _LOCK:
+        if tid in _TASKS:
+            _TASKS[tid]["logs"].append(str(message).rstrip("\n"))
+
+
+logger.add(
+    _loguru_task_sink,
+    format="{time:YYYY-MM-DD HH:mm:ss.SSS} | {level: <8} | {name}:{function}:{line} - {message}",
+    colorize=False,
+    level="DEBUG",
+)
+
 
 def _task_update(tid: str, **kw):
     with _LOCK:
         _TASKS[tid].update(kw)
 
-
-def _task_log(tid: str, msg: str):
-    ts = datetime.now().strftime("%H:%M:%S")
-    with _LOCK:
-        _TASKS[tid]["logs"].append(f"[{ts}] {msg}")
 
 
 def _streaming_write(tid: str, profiles: list):
@@ -68,6 +90,24 @@ def _streaming_write(tid: str, profiles: list):
 # ── Background scraper thread ─────────────────────────────────────────────────
 
 def _scrape_thread(tid: str, keyword: str, count: int):
+    # Register this thread so the loguru sink routes records to this task's log store
+    _thread_local.task_id = tid
+
+    # If another task is already using the browser, queue up and wait
+    acquired_immediately = _SCRAPER_LOCK.acquire(blocking=False)
+    if not acquired_immediately:
+        logger.info("Queued — waiting for current scraper to finish...")
+        _SCRAPER_LOCK.acquire()
+
+    try:
+        _task_update(tid, status="running")
+        logger.info(f"Browser slot acquired — starting '{keyword}'")
+        _run_scrape(tid, keyword, count)
+    finally:
+        _SCRAPER_LOCK.release()
+
+
+def _run_scrape(tid: str, keyword: str, count: int):
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
 
@@ -82,17 +122,18 @@ def _scrape_thread(tid: str, keyword: str, count: int):
     async def _on_profile(profile, elapsed_s: float = 0.0):
         d = profile.dict()
         d["duration_s"] = round(elapsed_s, 1)
+        d["scraped_at"] = datetime.now().isoformat(timespec="seconds")
         profiles_so_far.append(d)
         _streaming_write(tid, profiles_so_far)
         with _LOCK:
             _TASKS[tid]["progress"] = len(profiles_so_far)
             _TASKS[tid]["profiles"] = list(profiles_so_far)
         pct = round(len(profiles_so_far) / max(_TASKS[tid]["total"], 1) * 100)
-        _task_log(tid, f"Scraped ({pct}%) in {elapsed_s:.1f}s: {profile.full_name} — {profile.current_title or '—'}")
+        logger.info(f"Scraped ({pct}%) in {elapsed_s:.1f}s: {profile.full_name} — {profile.current_title or '—'}")
 
     async def _run():
         from scraper.pipeline.orchestrator import LinkedInScraper
-        _task_log(tid, f"Starting live scrape for '{keyword}' ({count} profiles)")
+        logger.info(f"Starting live scrape for '{keyword}' ({count} profiles)")
 
         proxy_list = None
         if proxy:
@@ -102,7 +143,7 @@ def _scrape_thread(tid: str, keyword: str, count: int):
 
         async def _otp_getter() -> str:
             _task_update(tid, status="awaiting_otp", otp_code=None)
-            _task_log(tid, "LinkedIn verification required — enter OTP code in the UI")
+            logger.warning("LinkedIn verification required — enter OTP code in the UI")
             for _ in range(300):
                 await asyncio.sleep(2)
                 with _LOCK:
@@ -131,11 +172,11 @@ def _scrape_thread(tid: str, keyword: str, count: int):
                          status="completed",
                          progress=final_count,
                          finished_at=datetime.now().strftime("%H:%M:%S"))
-            _task_log(tid, f"Done — {final_count} profiles collected")
+            logger.info(f"Done — {final_count} profiles collected")
         except Exception as e:
             _task_update(tid, status="error", error=str(e),
                          finished_at=datetime.now().strftime("%H:%M:%S"))
-            _task_log(tid, f"ERROR: {e}")
+            logger.error(f"Scrape failed: {e}")
 
     loop.run_until_complete(_run())
     loop.close()
@@ -154,12 +195,14 @@ async def create_task(
         raise HTTPException(400, "count must be at least 1")
 
     tid = uuid.uuid4().hex[:8]
+    # Start as "queued" — thread will update to "running" once it acquires _SCRAPER_LOCK
+    queued = _SCRAPER_LOCK.locked()
     with _LOCK:
         _TASKS[tid] = {
             "id": tid,
             "keyword": keyword.strip(),
             "count": count,
-            "status": "running",
+            "status": "queued" if queued else "running",
             "progress": 0,
             "total": count,
             "logs": [],
