@@ -1,3 +1,5 @@
 .bot_profile_genkiskhan2002/
 __pycache__/
 .env
+output/
+note.md

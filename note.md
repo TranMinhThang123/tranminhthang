@@ -1,3 +1,5 @@
 - multiple proxy rotate
 - random click to some element in profile (post, more profile, school, workplace) and turn back
 - chay song song nhieu profile, moi profile 1 proxy co de bi lo khong 
+- tăng max total page
+- thêm delay mỗi humand simulation
