@@ -3,3 +3,6 @@
 - chay song song nhieu profile, moi profile 1 proxy co de bi lo khong 
 - tăng max total page
 - thêm delay mỗi humand simulation
+- phần skill/edu/exp cần scroll thêm thật sâu
+- phần edu chưa work 
+- phần simulation khi ấn vào experience chưa thực sự work
