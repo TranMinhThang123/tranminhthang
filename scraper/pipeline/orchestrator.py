@@ -444,6 +444,14 @@ class LinkedInScraper:
         """Simulate realistic human browsing actions on a LinkedIn profile."""
         logger.debug("Human simulation: starting interactions")
         try:
+            # Profile page was just (re)loaded — scroll down to lazy-load sections
+            # before any interaction tries to find buttons/links.
+            for i in range(1, 4):
+                delay = random.uniform(2, 4)
+                logger.debug(f"Human simulation: pre-scroll {i}/3 — waiting {delay:.1f}s")
+                await scroll_page_human(page, "down", 1500)
+                await asyncio.sleep(delay)
+
             await self._interact_activity(page, profile_url)
             await self._interact_experience(page, profile_url)
             await self._interact_more_profiles(page, profile_url)
