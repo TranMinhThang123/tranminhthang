@@ -103,26 +103,9 @@ input[type=text], input[type=email], input[type=password], input[type=number], t
   transition: border-color .15s;
 }
 input:focus, textarea:focus, select:focus { border-color: var(--red); box-shadow: 0 0 0 3px rgba(204,34,41,.1); }
-input[type=range] { width: 100%; accent-color: var(--red); }
 textarea { resize: vertical; min-height: 140px; }
 
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.row.three { grid-template-columns: 2fr 1fr 1fr; }
-
-.toggle-row { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
-.toggle { position: relative; width: 42px; height: 24px; }
-.toggle input { opacity: 0; width: 0; height: 0; }
-.slider-toggle {
-  position: absolute; inset: 0; background: var(--gray-200);
-  border-radius: 12px; cursor: pointer; transition: .2s;
-}
-.toggle input:checked + .slider-toggle { background: var(--red); }
-.slider-toggle::before {
-  content: ''; position: absolute; width: 18px; height: 18px;
-  left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: .2s;
-}
-.toggle input:checked + .slider-toggle::before { transform: translateX(18px); }
-.toggle-label { font-size: 14px; font-weight: 500; color: var(--gray-600); }
 
 /* ── Buttons ─────────────────────────────────────────────── */
 .btn {
@@ -192,10 +175,34 @@ textarea { resize: vertical; min-height: 140px; }
 .task-log {
   background: #0f172a; color: #94a3b8; border-radius: 8px;
   padding: 12px 14px; font-family: 'Courier New', monospace; font-size: 12px;
-  max-height: 160px; overflow-y: auto; line-height: 1.7; margin-top: 12px;
+  max-height: 140px; overflow-y: auto; line-height: 1.7; margin-top: 12px;
 }
 .log-line-ok  { color: #4ade80; }
 .log-line-err { color: #f87171; }
+
+/* ── Profile list (streaming) ────────────────────────────── */
+.profiles-section { margin-top: 14px; }
+.profiles-section-label {
+  font-size: 11px; font-weight: 600; color: var(--gray-400);
+  letter-spacing: .5px; text-transform: uppercase; margin-bottom: 8px;
+}
+.profile-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; border-radius: 8px; border: 1px solid var(--gray-200);
+  margin-bottom: 6px; background: var(--gray-50);
+  font-size: 13px;
+}
+.profile-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--red-light); color: var(--red);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; flex-shrink: 0;
+}
+.profile-info { flex: 1; min-width: 0; }
+.profile-name { font-weight: 600; color: var(--gray-800); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profile-title { font-size: 12px; color: var(--gray-400); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profile-loc { font-size: 11px; color: var(--gray-400); flex-shrink: 0; }
+.profiles-more { font-size: 12px; color: var(--gray-400); text-align: center; padding: 6px; }
 
 /* ── Results table ───────────────────────────────────────── */
 .results-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 20px; }
@@ -227,7 +234,6 @@ textarea { resize: vertical; min-height: 140px; }
 }
 .tag-green { background: var(--green-light); color: var(--green); }
 .tag-red   { background: #fef2f2; color: #dc2626; }
-.tag-gray  { background: var(--gray-100); color: var(--gray-600); }
 .cred-badge {
   display: inline-flex; align-items: center; gap: 4px;
   padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600;
@@ -324,50 +330,23 @@ textarea { resize: vertical; min-height: 140px; }
   <!-- Page: New Task -->
   <div class="page active" id="page-new-task">
     <h2>New Scrape Task</h2>
-    <p class="page-caption">Enter a keyword and count. Scraping runs in the background — track progress in Monitor Tasks.</p>
+    <p class="page-caption">Enter a keyword and how many profiles to collect. Credentials are loaded from <code>.env</code>.</p>
 
     <div class="card">
-      <div class="row three">
+      <div class="row">
         <div class="field">
           <label>Search keyword</label>
-          <input type="text" id="kw" placeholder="e.g. Data Engineer, Risk Manager Vietnam">
+          <input type="text" id="kw" placeholder="e.g. Data Engineer, Risk Manager Vietnam"
+                 onkeydown="if(event.key==='Enter') startTask()">
         </div>
         <div class="field">
           <label>Number of profiles</label>
-          <input type="number" id="cnt" value="10" min="1" max="100">
-        </div>
-        <div class="field" style="display:flex;align-items:flex-end;padding-bottom:0">
-          <div style="width:100%">
-            <div class="toggle-row" style="margin-bottom:0">
-              <label class="toggle">
-                <input type="checkbox" id="mock-toggle" checked onchange="toggleMockMode(this)">
-                <span class="slider-toggle"></span>
-              </label>
-              <span class="toggle-label">Mock mode</span>
-            </div>
-            <div class="hint">No LinkedIn needed</div>
-          </div>
+          <input type="number" id="cnt" value="10" min="1" max="200">
         </div>
       </div>
-
-      <div id="live-fields" style="display:none">
-        <div class="section-label">LinkedIn credentials</div>
-        <div class="row">
-          <div class="field">
-            <label>Email</label>
-            <input type="email" id="li-email" placeholder="you@email.com">
-          </div>
-          <div class="field">
-            <label>Password</label>
-            <input type="password" id="li-pass">
-          </div>
-        </div>
-        <div class="field">
-          <label>Proxy URL <span style="font-weight:400;color:var(--gray-400)">(optional)</span></label>
-          <input type="text" id="li-proxy" placeholder="http://user:pass@host:port">
-        </div>
-      </div>
-
+      <p class="hint" style="margin-bottom:20px">
+        Pages searched = ⌈profiles / 10⌉ — e.g. 20 profiles → 2 search pages
+      </p>
       <button class="btn btn-primary" id="start-btn" onclick="startTask()">
         🚀 Start Scraping
       </button>
@@ -377,7 +356,7 @@ textarea { resize: vertical; min-height: 140px; }
   <!-- Page: Monitor -->
   <div class="page" id="page-monitor">
     <h2>Monitor Tasks</h2>
-    <p class="page-caption">Tasks run in the background. This page auto-refreshes every 2 seconds.</p>
+    <p class="page-caption">Tasks run in the background. Profiles appear in real-time as they are scraped.</p>
     <div id="task-list">
       <div class="empty">
         <div class="icon">📭</div>
@@ -442,14 +421,16 @@ textarea { resize: vertical; min-height: 140px; }
 <div id="toasts"></div>
 
 <script>
-const API = '';  // same origin
+const API = '';
 
 // ── State ─────────────────────────────────────────────────────────────────
-let tasks = {};                  // id → task object
-let notifiedTasks = new Set();   // task ids already toasted
+let tasks = {};
+let notifiedTasks = new Set();
 let pollInterval = null;
+let profilePolls = {};     // tid → interval id for per-task profile polling
+let taskProfiles = {};     // tid → latest profiles array
 let lastMatchResults = null;
-let jdFileData = null;           // { name, text }
+let jdFileData = null;
 
 // ── Navigation ─────────────────────────────────────────────────────────────
 function navigate(page) {
@@ -458,27 +439,16 @@ function navigate(page) {
   document.getElementById('page-' + page).classList.add('active');
   event.currentTarget.classList.add('active');
 
-  if (page === 'monitor') refreshTasks();
+  if (page === 'monitor') { refreshTasks(); startPolling(); }
   if (page === 'match') populateTaskSelect();
-}
-
-// ── Toggle mock mode ───────────────────────────────────────────────────────
-function toggleMockMode(cb) {
-  document.getElementById('live-fields').style.display = cb.checked ? 'none' : 'block';
 }
 
 // ── Start task ─────────────────────────────────────────────────────────────
 async function startTask() {
-  const kw = document.getElementById('kw').value.trim();
+  const kw  = document.getElementById('kw').value.trim();
   const cnt = parseInt(document.getElementById('cnt').value) || 10;
-  const mock = document.getElementById('mock-toggle').checked;
 
   if (!kw) { toast('Enter a keyword first', 'error'); return; }
-  if (!mock) {
-    const email = document.getElementById('li-email').value.trim();
-    const pass  = document.getElementById('li-pass').value;
-    if (!email || !pass) { toast('Email and password required for live mode', 'error'); return; }
-  }
 
   const btn = document.getElementById('start-btn');
   btn.disabled = true; btn.textContent = 'Starting…';
@@ -486,19 +456,13 @@ async function startTask() {
   const fd = new FormData();
   fd.append('keyword', kw);
   fd.append('count', cnt);
-  fd.append('mock_mode', mock);
-  fd.append('email', document.getElementById('li-email')?.value || '');
-  fd.append('password', document.getElementById('li-pass')?.value || '');
-  fd.append('proxy', document.getElementById('li-proxy')?.value || '');
 
   try {
-    const res = await fetch(API + '/api/tasks', { method: 'POST', body: fd });
+    const res  = await fetch(API + '/api/tasks', { method: 'POST', body: fd });
     const data = await res.json();
     toast(`Task started for "${kw}"`, 'success');
     btn.disabled = false; btn.textContent = '🚀 Start Scraping';
     document.getElementById('kw').value = '';
-
-    // Auto-navigate to monitor
     document.querySelectorAll('.nav-item')[1].click();
   } catch(e) {
     toast('Failed to start task: ' + e.message, 'error');
@@ -506,17 +470,23 @@ async function startTask() {
   }
 }
 
-// ── Fetch + render tasks ───────────────────────────────────────────────────
+// ── Fetch + render task list ───────────────────────────────────────────────
 async function refreshTasks() {
   try {
-    const res = await fetch(API + '/api/tasks');
+    const res  = await fetch(API + '/api/tasks');
     const list = await res.json();
     tasks = {};
     list.forEach(t => tasks[t.id] = t);
     renderTasks(list);
     updateSidebarStatus(list);
     checkNotifications(list);
-  } catch(e) { /* ignore network hiccup */ }
+    // Start profile polling for running/open tasks
+    list.forEach(t => {
+      if (t.status === 'running' || t.status === 'awaiting_otp') {
+        startProfilePoll(t.id);
+      }
+    });
+  } catch(e) {}
 }
 
 function renderTasks(list) {
@@ -525,20 +495,27 @@ function renderTasks(list) {
     el.innerHTML = `<div class="empty"><div class="icon">📭</div><p>No tasks yet</p><small>Go to <b>New Scrape Task</b> to start one</small></div>`;
     return;
   }
-  // Sort: running first
   list.sort((a,b) => (a.status !== 'running') - (b.status !== 'running'));
-  el.innerHTML = list.map(t => taskCard(t)).join('');
+  // Preserve open state
+  const openIds = new Set([...document.querySelectorAll('.task-card.open')].map(c => c.id.replace('tc-','')));
+  el.innerHTML = list.map(t => taskCard(t, openIds.has(t.id))).join('');
+  // Re-render profiles for open cards
+  openIds.forEach(tid => {
+    if (taskProfiles[tid]) renderProfiles(tid, taskProfiles[tid]);
+  });
 }
 
-function taskCard(t) {
+function taskCard(t, isOpen = false) {
   const pct = Math.round(t.progress / Math.max(t.total, 1) * 100);
   const isOtp = t.status === 'awaiting_otp';
   const badgeClass = { running: 'badge-running', completed: 'badge-completed', error: 'badge-error', awaiting_otp: 'badge-otp' }[t.status] || '';
-  const badgeText = { running: '🟡 Running', completed: '🟢 Completed', error: '🔴 Error', awaiting_otp: '🔐 OTP Required' }[t.status] || t.status;
-  const barClass = t.status === 'completed' ? 'done' : (t.status === 'running' || isOtp ? 'animated' : '');
+  const badgeText  = { running: '🟡 Running', completed: '🟢 Completed', error: '🔴 Error', awaiting_otp: '🔐 OTP Required' }[t.status] || t.status;
+  const barClass   = t.status === 'completed' ? 'done' : (t.status === 'running' || isOtp ? 'animated' : '');
 
-  const logHtml = t.logs.slice(-20).map(l => {
-    const cls = l.includes('ERROR') ? 'log-line-err' : l.includes('Done') || l.includes('Scraped') ? 'log-line-ok' : l.includes('OTP') || l.includes('verification') ? 'log-line-warn' : '';
+  const logHtml = (t.logs || []).slice(-20).map(l => {
+    const cls = l.includes('ERROR') ? 'log-line-err'
+              : l.includes('Done') || l.includes('Scraped') ? 'log-line-ok'
+              : l.includes('OTP') || l.includes('verification') ? 'log-line-warn' : '';
     return `<div class="${cls}">${escHtml(l)}</div>`;
   }).join('');
 
@@ -547,7 +524,7 @@ function taskCard(t) {
       <div class="otp-title">🔐 LinkedIn sent a verification code to your email/phone</div>
       <div class="otp-row">
         <input class="otp-input" id="otp-${t.id}" type="text" maxlength="8" placeholder="Enter code…" autocomplete="one-time-code">
-        <button class="btn btn-red btn-sm" onclick="submitOtp('${t.id}')">Submit</button>
+        <button class="btn btn-primary btn-sm" onclick="submitOtp('${t.id}')">Submit</button>
       </div>
     </div>` : '';
 
@@ -560,53 +537,121 @@ function taskCard(t) {
     : '';
 
   return `
-  <div class="task-card ${isOtp ? 'open' : ''}" id="tc-${t.id}">
+  <div class="task-card ${isOpen ? 'open' : ''}" id="tc-${t.id}">
     <div class="task-header" onclick="toggleCard('${t.id}')">
       <span class="task-badge ${badgeClass}">${badgeText}</span>
       <span class="task-keyword">${escHtml(t.keyword)}</span>
-      <span class="task-meta">${t.mode} · ${t.started_at}</span>
+      <span class="task-meta">${t.started_at}</span>
       <span class="task-chevron">▼</span>
     </div>
     <div class="task-body">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
+        <span style="font-size:13px;color:var(--gray-600)">${t.progress} / ${t.total} profiles</span>
+        <span style="font-size:13px;font-weight:700;color:${pct===100?'var(--green)':'var(--gray-800)'}">${pct}%</span>
+      </div>
       <div class="progress-wrap"><div class="progress-bar ${barClass}" style="width:${pct}%"></div></div>
       <div class="task-stats">
-        <div class="stat-box"><div class="stat-label">Profiles</div><div class="stat-value">${t.progress}</div></div>
+        <div class="stat-box"><div class="stat-label">Scraped</div><div class="stat-value">${t.progress}</div></div>
         <div class="stat-box"><div class="stat-label">Target</div><div class="stat-value">${t.total}</div></div>
         <div class="stat-box"><div class="stat-label">Progress</div><div class="stat-value">${pct}%</div></div>
       </div>
       ${t.status === 'error' ? `<div style="color:#dc2626;font-size:13px;margin-top:8px">❌ ${escHtml(t.error||'Unknown error')}</div>` : ''}
       ${otpPanel}
+      <div class="profiles-section">
+        <div class="profiles-section-label">Scraped profiles</div>
+        <div id="profiles-${t.id}"><div class="hint">Waiting for profiles…</div></div>
+      </div>
       <div class="task-log" id="log-${t.id}">${logHtml || '<div style="color:#475569">Waiting for logs…</div>'}</div>
       ${matchBtn}${dlBtn}
     </div>
   </div>`;
 }
 
+function renderProfiles(tid, profiles) {
+  const el = document.getElementById('profiles-' + tid);
+  if (!el) return;
+  if (!profiles || !profiles.length) {
+    el.innerHTML = '<div class="hint">No profiles yet…</div>';
+    return;
+  }
+  const visible = profiles.slice(0, 8);
+  const extra   = profiles.length - visible.length;
+  el.innerHTML = visible.map(p => {
+    const initials = (p.full_name || '?').split(' ').map(w => w[0]).join('').substring(0,2).toUpperCase();
+    return `
+    <div class="profile-row">
+      <div class="profile-avatar">${initials}</div>
+      <div class="profile-info">
+        <div class="profile-name">${escHtml(p.full_name || '—')}</div>
+        <div class="profile-title">${escHtml(p.current_title || '—')}</div>
+      </div>
+      <div class="profile-loc">${escHtml(p.location || '')}</div>
+    </div>`;
+  }).join('') + (extra > 0 ? `<div class="profiles-more">+${extra} more profiles</div>` : '');
+}
+
+// ── Per-task profile polling ───────────────────────────────────────────────
+function startProfilePoll(tid) {
+  if (profilePolls[tid]) return;
+  profilePolls[tid] = setInterval(async () => {
+    try {
+      const res  = await fetch(`${API}/api/tasks/${tid}/profiles`);
+      const data = await res.json();
+      taskProfiles[tid] = data.profiles || [];
+      renderProfiles(tid, taskProfiles[tid]);
+      // Update progress display
+      const t = tasks[tid];
+      if (t) {
+        t.progress = data.progress;
+        const pct = Math.round(data.progress / Math.max(data.total, 1) * 100);
+        const statEl = document.querySelector(`#tc-${tid} .stat-value`);
+        if (statEl) statEl.textContent = data.progress;
+      }
+      if (data.status === 'completed' || data.status === 'error') {
+        clearInterval(profilePolls[tid]);
+        delete profilePolls[tid];
+      }
+    } catch(e) {}
+  }, 2000);
+}
+
 async function submitOtp(tid) {
   const input = document.getElementById('otp-' + tid);
-  const code = input ? input.value.trim() : '';
+  const code  = input ? input.value.trim() : '';
   if (!code) { toast('Enter the OTP code first', 'error'); return; }
   const fd = new FormData(); fd.append('code', code);
-  const r = await fetch(`/api/tasks/${tid}/otp`, { method: 'POST', body: fd });
-  if (r.ok) { toast('OTP submitted — continuing…', 'success'); }
-  else { toast('Failed to submit OTP', 'error'); }
+  const r  = await fetch(`/api/tasks/${tid}/otp`, { method: 'POST', body: fd });
+  if (r.ok) toast('OTP submitted — continuing…', 'success');
+  else toast('Failed to submit OTP', 'error');
 }
 
 function toggleCard(id) {
-  const card = document.getElementById('tc-' + id);
+  const card   = document.getElementById('tc-' + id);
   const wasOpen = card.classList.contains('open');
   document.querySelectorAll('.task-card.open').forEach(c => c.classList.remove('open'));
   if (!wasOpen) {
     card.classList.add('open');
     const log = document.getElementById('log-' + id);
     if (log) log.scrollTop = log.scrollHeight;
+    // Fetch profiles immediately on open
+    fetch(`${API}/api/tasks/${id}/profiles`)
+      .then(r => r.json())
+      .then(data => { taskProfiles[id] = data.profiles || []; renderProfiles(id, taskProfiles[id]); })
+      .catch(() => {});
+    startProfilePoll(id);
+  } else {
+    // Stop polling for closed cards (but keep running ones)
+    const t = tasks[id];
+    if (t && t.status !== 'running' && t.status !== 'awaiting_otp') {
+      clearInterval(profilePolls[id]);
+      delete profilePolls[id];
+    }
   }
 }
 
 function updateSidebarStatus(list) {
   const running = list.filter(t => t.status === 'running' || t.status === 'awaiting_otp').length;
   const done    = list.filter(t => t.status === 'completed').length;
-
   const pr = document.getElementById('pill-running');
   const pd = document.getElementById('pill-done');
   pr.classList.toggle('pill-hidden', running === 0);
@@ -626,34 +671,31 @@ function checkNotifications(list) {
         toast(`❌ "${t.keyword}" failed`, 'error');
         notifiedTasks.add(key);
       } else if (t.status === 'awaiting_otp') {
-        toast(`🔐 "${t.keyword}" — LinkedIn requires OTP verification`, 'warning');
+        toast(`🔐 "${t.keyword}" — LinkedIn requires OTP verification`, 'info');
         notifiedTasks.add(key);
       }
     }
   });
 }
 
-// ── Poll ───────────────────────────────────────────────────────────────────
+// ── Poll task list ─────────────────────────────────────────────────────────
 function startPolling() {
   if (pollInterval) return;
   pollInterval = setInterval(async () => {
     await refreshTasks();
-    const anyRunning = Object.values(tasks).some(t => t.status === 'running');
+    const anyRunning = Object.values(tasks).some(t => t.status === 'running' || t.status === 'awaiting_otp');
     if (!anyRunning) { clearInterval(pollInterval); pollInterval = null; }
-  }, 2000);
+  }, 3000);
 }
 
-// Kick off polling immediately
 startPolling();
 
 // ── Match page ─────────────────────────────────────────────────────────────
 function populateTaskSelect() {
-  const sel = document.getElementById('task-select');
+  const sel       = document.getElementById('task-select');
   const completed = Object.values(tasks).filter(t => t.status === 'completed');
   sel.innerHTML = '<option value="">— Select a completed task —</option>' +
     completed.map(t => `<option value="${t.id}">${escHtml(t.keyword)} (${t.progress} profiles · ${t.started_at})</option>`).join('');
-
-  // If navigated here from Monitor via goToMatch
   if (window._pendingTaskId) {
     sel.value = window._pendingTaskId;
     window._pendingTaskId = null;
@@ -663,21 +705,18 @@ function populateTaskSelect() {
 
 function onTaskSelect() {
   const tid = document.getElementById('task-select').value;
-  const t = tasks[tid];
-  const sum = document.getElementById('task-summary');
-  const jdSec = document.getElementById('jd-section');
+  const t   = tasks[tid];
+  const sum    = document.getElementById('task-summary');
+  const jdSec  = document.getElementById('jd-section');
   const runSec = document.getElementById('run-section');
   document.getElementById('results-section').style.display = 'none';
-
   if (t) {
-    sum.textContent = `Task ${t.id} · ${t.progress} profiles scraped · mode: ${t.mode}`;
+    sum.textContent   = `Task ${t.id} · ${t.progress} profiles scraped`;
     sum.style.display = 'block';
-    jdSec.style.display = 'block';
+    jdSec.style.display  = 'block';
     runSec.style.display = 'block';
   } else {
-    sum.style.display = 'none';
-    jdSec.style.display = 'none';
-    runSec.style.display = 'none';
+    sum.style.display = jdSec.style.display = runSec.style.display = 'none';
   }
 }
 
@@ -688,9 +727,9 @@ function goToMatch(tid) {
 
 // ── JD tabs ────────────────────────────────────────────────────────────────
 function switchTab(name) {
-  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', (i===0 && name==='upload') || (i===1 && name==='paste')));
-  document.getElementById('tab-upload').classList.toggle('active', name === 'upload');
-  document.getElementById('tab-paste').classList.toggle('active', name === 'paste');
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', (i===0&&name==='upload')||(i===1&&name==='paste')));
+  document.getElementById('tab-upload').classList.toggle('active', name==='upload');
+  document.getElementById('tab-paste').classList.toggle('active',  name==='paste');
 }
 
 function onFileSelect(input) {
@@ -699,7 +738,6 @@ function onFileSelect(input) {
   jdFileData = null;
   const reader = new FileReader();
   if (file.name.endsWith('.docx')) {
-    // For docx, we let the server parse it — store raw ArrayBuffer
     jdFileData = { file };
     document.getElementById('file-preview').style.display = 'block';
     document.getElementById('file-preview').textContent = `📄 ${file.name} (will be parsed server-side)`;
@@ -709,7 +747,7 @@ function onFileSelect(input) {
       jdFileData = { file };
       const preview = document.getElementById('file-preview');
       preview.style.display = 'block';
-      preview.textContent = text.substring(0, 400) + (text.length > 400 ? '\n…' : '');
+      preview.textContent = text.substring(0,400) + (text.length>400?'\n…':'');
     };
     reader.readAsText(file);
   }
@@ -720,8 +758,7 @@ function handleDrop(e) {
   document.getElementById('upload-zone').classList.remove('drag');
   const file = e.dataTransfer.files[0];
   if (file) {
-    const dt = new DataTransfer();
-    dt.items.add(file);
+    const dt = new DataTransfer(); dt.items.add(file);
     const input = document.getElementById('jd-file');
     input.files = dt.files;
     onFileSelect(input);
@@ -730,30 +767,26 @@ function handleDrop(e) {
 
 // ── Run match ──────────────────────────────────────────────────────────────
 async function runMatch() {
-  const tid = document.getElementById('task-select').value;
+  const tid        = document.getElementById('task-select').value;
   if (!tid) { toast('Select a task first', 'error'); return; }
 
   const pastedText = document.getElementById('jd-paste').value.trim();
   const fileInput  = document.getElementById('jd-file');
-  const hasFile    = fileInput.files.length > 0;
   const activeTab  = document.getElementById('tab-upload').classList.contains('active') ? 'upload' : 'paste';
 
-  if (activeTab === 'paste' && !pastedText) { toast('Paste some JD text first', 'error'); return; }
-  if (activeTab === 'upload' && !hasFile)   { toast('Upload a JD file first', 'error'); return; }
+  if (activeTab==='paste' && !pastedText) { toast('Paste some JD text first', 'error'); return; }
+  if (activeTab==='upload' && !fileInput.files.length) { toast('Upload a JD file first', 'error'); return; }
 
   const btn = event.currentTarget;
   btn.disabled = true; btn.textContent = 'Running…';
 
   const fd = new FormData();
-  if (activeTab === 'paste') {
-    fd.append('jd_text', pastedText);
-  } else {
-    fd.append('jd_file', fileInput.files[0]);
-  }
+  if (activeTab==='paste') fd.append('jd_text', pastedText);
+  else fd.append('jd_file', fileInput.files[0]);
 
   try {
-    const res = await fetch(`${API}/api/tasks/${tid}/match`, { method: 'POST', body: fd });
-    if (!res.ok) { const err = await res.json(); throw new Error(err.detail || res.statusText); }
+    const res  = await fetch(`${API}/api/tasks/${tid}/match`, { method: 'POST', body: fd });
+    if (!res.ok) { const err = await res.json(); throw new Error(err.detail||res.statusText); }
     const data = await res.json();
     lastMatchResults = data;
     renderResults(data);
@@ -767,27 +800,23 @@ async function runMatch() {
 function renderResults(data) {
   const sec = document.getElementById('results-section');
   sec.style.display = 'block';
-
-  // Stats
   const s = data.stats;
   document.getElementById('results-stats').innerHTML = `
     <div class="stat-box"><div class="stat-label">Total profiles</div><div class="stat-value">${s.total}</div></div>
     <div class="stat-box"><div class="stat-label">Passed credibility</div><div class="stat-value">${s.passed_credibility}</div></div>
     <div class="stat-box"><div class="stat-label">Final shortlist</div><div class="stat-value">${s.shortlist}</div></div>
   `;
-
   if (!data.results.length) {
-    document.getElementById('results-list').innerHTML = `<div class="empty"><div class="icon">🔍</div><p>No candidates matched</p><small>Try a different JD or lower hard criteria</small></div>`;
+    document.getElementById('results-list').innerHTML = `<div class="empty"><div class="icon">🔍</div><p>No candidates matched</p></div>`;
     return;
   }
-
   document.getElementById('results-list').innerHTML = data.results.map(r => {
-    const rankClass = r.rank === 1 ? 'gold' : r.rank === 2 ? 'silver' : r.rank === 3 ? 'bronze' : '';
-    const skillTags = r.skills_matched.map(s => `<span class="tag tag-green">✓ ${escHtml(s)}</span>`).join('');
-    const gapTags   = r.skill_gaps.map(s => `<span class="tag tag-red">✗ ${escHtml(s)}</span>`).join('');
-    const cred = r.credibility_verdict;
-    const credBadge = `<span class="cred-badge cred-${cred}">● ${cred} ${r.credibility_score}/100</span>`;
-    const scoreColor = r.score >= 70 ? '#16a34a' : r.score >= 50 ? '#d97706' : '#dc2626';
+    const rankClass  = r.rank===1?'gold':r.rank===2?'silver':r.rank===3?'bronze':'';
+    const skillTags  = r.skills_matched.map(s=>`<span class="tag tag-green">✓ ${escHtml(s)}</span>`).join('');
+    const gapTags    = r.skill_gaps.map(s=>`<span class="tag tag-red">✗ ${escHtml(s)}</span>`).join('');
+    const cred       = r.credibility_verdict;
+    const credBadge  = `<span class="cred-badge cred-${cred}">● ${cred} ${r.credibility_score}/100</span>`;
+    const scoreColor = r.score>=70?'#16a34a':r.score>=50?'#d97706':'#dc2626';
     return `
     <div class="result-row">
       <div class="result-top">
@@ -802,9 +831,9 @@ function renderResults(data) {
         </div>
       </div>
       <div class="result-detail">
-        ${skillTags ? `<div style="margin-bottom:4px">${skillTags}</div>` : ''}
-        ${gapTags   ? `<div>${gapTags}</div>` : ''}
-        ${r.narrative ? `<div style="margin-top:8px;font-size:13px;color:var(--gray-600)">${escHtml(r.narrative)}</div>` : ''}
+        ${skillTags?`<div style="margin-bottom:4px">${skillTags}</div>`:''}
+        ${gapTags?`<div>${gapTags}</div>`:''}
+        ${r.narrative?`<div style="margin-top:8px;font-size:13px;color:var(--gray-600)">${escHtml(r.narrative)}</div>`:''}
       </div>
     </div>`;
   }).join('');
@@ -817,34 +846,33 @@ function downloadCSV() {
     r.rank, r.name, r.score, r.credibility_verdict, r.credibility_score,
     r.skills_matched.join('; '), r.skill_gaps.join('; ')
   ]));
-  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
-  const a = Object.assign(document.createElement('a'), {
-    href: 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv),
-    download: 'match_results.csv',
-  });
-  a.click();
+  const csv = rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  Object.assign(document.createElement('a'),{
+    href:'data:text/csv;charset=utf-8,'+encodeURIComponent(csv), download:'match_results.csv'
+  }).click();
 }
 
 // ── Toast ──────────────────────────────────────────────────────────────────
-function toast(msg, type = 'info') {
-  const icons = { success: '✅', error: '❌', info: 'ℹ️', warning: '🔐' };
+function toast(msg, type='info') {
+  const icons = { success:'✅', error:'❌', info:'ℹ️' };
   const el = document.createElement('div');
-  el.className = `toast ${type === 'warning' ? 'info' : type}`;
-  el.innerHTML = `<span>${icons[type] || 'ℹ️'}</span><span>${escHtml(msg)}</span>`;
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${icons[type]||'ℹ️'}</span><span>${escHtml(msg)}</span>`;
   document.getElementById('toasts').appendChild(el);
-  setTimeout(() => el.remove(), type === 'warning' ? 8000 : 4000);
+  setTimeout(() => el.remove(), 4500);
 }
 
-// ── Utils ──────────────────────────────────────────────────────────────────
 function escHtml(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
-// ── Restart polling when monitor page is visited ──────────────────────────
-const origNavigate = navigate;
 window.navigate = function(page) {
-  origNavigate.call(this, page);
-  if (page === 'monitor') startPolling();
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (page==='monitor') { refreshTasks(); startPolling(); }
+  if (page==='match') populateTaskSelect();
 };
 </script>
 </body>

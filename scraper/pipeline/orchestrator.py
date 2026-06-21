@@ -13,6 +13,7 @@ Coordinates all layers:
 from __future__ import annotations
 import asyncio
 import json
+import math
 import os
 import random
 from datetime import datetime
@@ -392,7 +393,8 @@ class LinkedInScraper:
 
     async def _collect_profile_urls(self, page, keyword: str) -> list[str]:
         urls = []
-        max_pages = 3
+        max_pages = max(1, math.ceil(self.max_profiles / 10))
+        logger.debug(f"Search: max_pages={max_pages} (ceil({self.max_profiles}/10))")
         kw_encoded = keyword.replace(" ", "%20")
 
         for page_num in range(1, max_pages + 1):

@@ -3,8 +3,10 @@ FastAPI backend for Techcombank Recruitment AI.
 
 Endpoints:
   POST /api/tasks              — create scrape task (runs in background thread)
-  GET  /api/tasks              — list all tasks
+  GET  /api/tasks              — list all tasks (lightweight, no profiles payload)
   GET  /api/tasks/{id}         — task detail + logs
+  GET  /api/tasks/{id}/profiles — profiles scraped so far (for streaming display)
+  POST /api/tasks/{id}/otp     — submit OTP code
   POST /api/tasks/{id}/match   — upload JD → run credibility+matching → ranked results
   GET  /api/tasks/{id}/download — download profiles as JSON
 """
@@ -12,14 +14,29 @@ Endpoints:
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+def _load_dotenv():
+    env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+    if not os.path.exists(env_path):
+        return
+    with open(env_path) as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, _, v = line.partition("=")
+            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+_load_dotenv()
+
 import asyncio
 import json
+import math
 import tempfile
 import threading
 import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
+from urllib.parse import urlparse
 
 import uvicorn
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
@@ -29,6 +46,9 @@ from fastapi.staticfiles import StaticFiles
 
 app = FastAPI(title="Techcombank Recruitment AI API")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+OUTPUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output")
+os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 # ── Shared task store ─────────────────────────────────────────────────────────
 _TASKS: dict[str, dict] = {}
@@ -46,34 +66,52 @@ def _task_log(tid: str, msg: str):
         _TASKS[tid]["logs"].append(f"[{ts}] {msg}")
 
 
+def _streaming_write(tid: str, profiles: list):
+    """Atomically write profiles list to JSON file (streaming persistence)."""
+    path = os.path.join(OUTPUT_DIR, f"task_{tid}.json")
+    tmp  = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(profiles, f, ensure_ascii=False, indent=2, default=str)
+    os.replace(tmp, path)
+
+
 # ── Background scraper thread ─────────────────────────────────────────────────
 
-def _scrape_thread(tid: str, keyword: str, count: int, mock_mode: bool,
-                   email: str, password: str, proxy: str, chrome_profile: str):
+def _scrape_thread(tid: str, keyword: str, count: int):
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
 
+    # Read credentials from .env — never from UI form
+    email    = os.getenv("LINKEDIN_EMAIL", "")
+    password = os.getenv("LINKEDIN_PASSWORD", "")
+    proxy    = os.getenv("LINKEDIN_PROXY", "")
+    chrome_profile = os.getenv("CHROME_PROFILE_DIR", "")
+
+    profiles_so_far: list[dict] = []
+
     async def _on_profile(profile):
+        profiles_so_far.append(profile.dict())
+        _streaming_write(tid, profiles_so_far)
         with _LOCK:
-            _TASKS[tid]["progress"] += 1
-        _task_log(tid, f"Scraped: {profile.full_name} — {profile.current_title}")
+            _TASKS[tid]["progress"] = len(profiles_so_far)
+            _TASKS[tid]["profiles"] = list(profiles_so_far)
+        pct = round(len(profiles_so_far) / max(_TASKS[tid]["total"], 1) * 100)
+        _task_log(tid, f"Scraped ({pct}%): {profile.full_name} — {profile.current_title or '—'}")
 
     async def _run():
         from scraper.pipeline.orchestrator import LinkedInScraper
-        _task_log(tid, f"Starting {'mock' if mock_mode else 'live'} scrape for '{keyword}'")
+        _task_log(tid, f"Starting live scrape for '{keyword}' ({count} profiles)")
 
         proxy_list = None
         if proxy:
-            from urllib.parse import urlparse
             p = urlparse(proxy)
             proxy_list = [{"host": p.hostname, "port": p.port,
                            "username": p.username, "password": p.password}]
 
-        # OTP getter: set task to awaiting_otp, then poll until user submits code via API
         async def _otp_getter() -> str:
             _task_update(tid, status="awaiting_otp", otp_code=None)
             _task_log(tid, "LinkedIn verification required — enter OTP code in the UI")
-            for _ in range(300):  # wait up to 10 minutes
+            for _ in range(300):
                 await asyncio.sleep(2)
                 with _LOCK:
                     code = _TASKS[tid].get("otp_code")
@@ -85,23 +123,23 @@ def _scrape_thread(tid: str, keyword: str, count: int, mock_mode: bool,
         scraper = LinkedInScraper(
             keywords=[keyword],
             max_profiles=count,
-            mock_mode=mock_mode,
-            email=email or "",
-            password=password or "",
+            mock_mode=False,
+            email=email,
+            password=password,
             proxy_list=proxy_list,
             on_profile_scraped=_on_profile,
             chrome_profile_dir=chrome_profile or None,
-            otp_getter=_otp_getter if not mock_mode else None,
+            otp_getter=_otp_getter,
         )
         try:
-            results = await scraper.run()
-            profiles = results[0].profiles if results else []
+            await scraper.run()
+            with _LOCK:
+                final_count = len(_TASKS[tid]["profiles"])
             _task_update(tid,
                          status="completed",
-                         profiles=[p.dict() for p in profiles],
-                         progress=len(profiles),
+                         progress=final_count,
                          finished_at=datetime.now().strftime("%H:%M:%S"))
-            _task_log(tid, f"Done — {len(profiles)} profiles collected")
+            _task_log(tid, f"Done — {final_count} profiles collected")
         except Exception as e:
             _task_update(tid, status="error", error=str(e),
                          finished_at=datetime.now().strftime("%H:%M:%S"))
@@ -117,14 +155,11 @@ def _scrape_thread(tid: str, keyword: str, count: int, mock_mode: bool,
 async def create_task(
     keyword: str = Form(...),
     count: int = Form(10),
-    mock_mode: bool = Form(True),
-    email: str = Form(""),
-    password: str = Form(""),
-    proxy: str = Form(""),
-    chrome_profile: str = Form(""),
 ):
     if not keyword.strip():
         raise HTTPException(400, "keyword is required")
+    if count < 1:
+        raise HTTPException(400, "count must be at least 1")
 
     tid = uuid.uuid4().hex[:8]
     with _LOCK:
@@ -132,7 +167,6 @@ async def create_task(
             "id": tid,
             "keyword": keyword.strip(),
             "count": count,
-            "mode": "mock" if mock_mode else "live",
             "status": "running",
             "progress": 0,
             "total": count,
@@ -146,7 +180,7 @@ async def create_task(
 
     t = threading.Thread(
         target=_scrape_thread,
-        args=(tid, keyword.strip(), count, mock_mode, email, password, proxy, chrome_profile),
+        args=(tid, keyword.strip(), count),
         daemon=True,
     )
     t.start()
@@ -155,7 +189,6 @@ async def create_task(
 
 @app.post("/api/tasks/{tid}/otp")
 async def submit_otp(tid: str, code: str = Form(...)):
-    """Submit OTP code when LinkedIn requires verification."""
     with _LOCK:
         task = _TASKS.get(tid)
     if not task:
@@ -168,8 +201,12 @@ async def submit_otp(tid: str, code: str = Form(...)):
 
 @app.get("/api/tasks")
 async def list_tasks():
+    """Lightweight list — excludes profiles payload to keep polling fast."""
     with _LOCK:
-        return list(_TASKS.values())
+        return [
+            {k: v for k, v in t.items() if k != "profiles"}
+            for t in _TASKS.values()
+        ]
 
 
 @app.get("/api/tasks/{tid}")
@@ -179,6 +216,21 @@ async def get_task(tid: str):
     if not task:
         raise HTTPException(404, "Task not found")
     return task
+
+
+@app.get("/api/tasks/{tid}/profiles")
+async def get_profiles(tid: str):
+    """Return profiles scraped so far — polled by UI for streaming display."""
+    with _LOCK:
+        task = _TASKS.get(tid)
+    if not task:
+        raise HTTPException(404, "Task not found")
+    return {
+        "profiles": task.get("profiles", []),
+        "progress": task.get("progress", 0),
+        "total": task.get("total", 0),
+        "status": task.get("status"),
+    }
 
 
 @app.post("/api/tasks/{tid}/match")
@@ -194,7 +246,6 @@ async def run_match(
     if task["status"] != "completed":
         raise HTTPException(400, "Task not completed yet")
 
-    # Parse JD text
     text = jd_text.strip()
     if not text and jd_file:
         suffix = Path(jd_file.filename).suffix.lower()
@@ -213,26 +264,25 @@ async def run_match(
     if not text:
         raise HTTPException(400, "JD text or file required")
 
-    # Run pipeline
     from scraper.extractors.data_models import LinkedInProfile
     from matcher.normalizer.jd_parser import parse_jd
     from matcher.pipeline import MatchingPipeline, PipelineConfig
     from credibility_filter.composite_scorer import CredibilityScorer
 
-    profiles_data = task["profiles"]
+    with _LOCK:
+        profiles_data = list(task["profiles"])
+
     if not profiles_data:
         return {"results": [], "stats": {"total": 0, "passed_credibility": 0, "shortlist": 0}}
 
     profiles = [LinkedInProfile(**p) for p in profiles_data]
 
-    # Credibility filter
     scorer = CredibilityScorer(mock_mode=True, enable_llm=False)
     cred_results = scorer.score_batch(profiles)
     cred_map = {r.profile_id: r for r in cred_results}
     passed = [p for p in profiles
               if cred_map[p.profile_id].verdict not in ("HARD_REJECT", "SOFT_REJECT")]
 
-    # Matching
     results = []
     if passed:
         lines = [l.strip() for l in text.splitlines() if l.strip()]
@@ -275,12 +325,15 @@ async def run_match(
 
 @app.get("/api/tasks/{tid}/download")
 async def download_profiles(tid: str):
+    path = os.path.join(OUTPUT_DIR, f"task_{tid}.json")
+    if os.path.exists(path):
+        return FileResponse(path, filename=f"profiles_{tid}.json", media_type="application/json")
     with _LOCK:
         task = _TASKS.get(tid)
-    if not task or task["status"] != "completed":
-        raise HTTPException(404, "Task not completed")
+    if not task:
+        raise HTTPException(404, "Task not found")
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False, mode="w") as f:
-        json.dump(task["profiles"], f, ensure_ascii=False, indent=2, default=str)
+        json.dump(task.get("profiles", []), f, ensure_ascii=False, indent=2, default=str)
         tmp_path = f.name
     return FileResponse(tmp_path, filename=f"profiles_{tid}.json", media_type="application/json")
 
