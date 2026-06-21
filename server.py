@@ -79,14 +79,16 @@ def _scrape_thread(tid: str, keyword: str, count: int):
 
     profiles_so_far: list[dict] = []
 
-    async def _on_profile(profile):
-        profiles_so_far.append(profile.dict())
+    async def _on_profile(profile, elapsed_s: float = 0.0):
+        d = profile.dict()
+        d["duration_s"] = round(elapsed_s, 1)
+        profiles_so_far.append(d)
         _streaming_write(tid, profiles_so_far)
         with _LOCK:
             _TASKS[tid]["progress"] = len(profiles_so_far)
             _TASKS[tid]["profiles"] = list(profiles_so_far)
         pct = round(len(profiles_so_far) / max(_TASKS[tid]["total"], 1) * 100)
-        _task_log(tid, f"Scraped ({pct}%): {profile.full_name} — {profile.current_title or '—'}")
+        _task_log(tid, f"Scraped ({pct}%) in {elapsed_s:.1f}s: {profile.full_name} — {profile.current_title or '—'}")
 
     async def _run():
         from scraper.pipeline.orchestrator import LinkedInScraper

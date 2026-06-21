@@ -8,872 +8,791 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root {
-  --red: #CC2229;
-  --red-dark: #a61b21;
-  --red-light: #fdf2f2;
-  --gray-50: #f9fafb;
-  --gray-100: #f3f4f6;
-  --gray-200: #e5e7eb;
-  --gray-400: #9ca3af;
-  --gray-600: #4b5563;
-  --gray-800: #1f2937;
-  --green: #16a34a;
-  --green-light: #f0fdf4;
-  --yellow: #d97706;
-  --yellow-light: #fffbeb;
-  --blue: #2563eb;
-  --blue-light: #eff6ff;
-  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.05);
-  --shadow-md: 0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.05);
-  --radius: 10px;
-  --sidebar-w: 240px;
+  --red: #CC2229; --red-dark: #a61b21; --red-50: #fff0f0;
+  --g50: #f8fafc; --g100: #f1f5f9; --g200: #e2e8f0;
+  --g400: #94a3b8; --g500: #64748b; --g600: #475569;
+  --g700: #334155; --g800: #1e293b; --g900: #0f172a;
+  --green: #16a34a; --green-50: #f0fdf4;
+  --yellow: #d97706; --yellow-50: #fffbeb;
+  --blue: #2563eb; --blue-50: #eff6ff;
+  --hh: 58px;
+  --shadow: 0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05);
+  --shadow-md: 0 4px 6px rgba(0,0,0,.07),0 2px 4px rgba(0,0,0,.04);
+  --shadow-lg: 0 10px 25px rgba(0,0,0,.12);
+  --r: 12px; --rs: 8px;
 }
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:var(--g50);color:var(--g800);min-height:100vh}
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: 'Inter', sans-serif; background: var(--gray-50); color: var(--gray-800); min-height: 100vh; display: flex; }
+/* Header */
+#hdr{
+  position:sticky;top:0;z-index:100;height:var(--hh);
+  background:#fff;border-bottom:1px solid var(--g200);
+  display:flex;align-items:center;padding:0 28px;gap:20px;
+}
+.brand{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.brand-mark{width:34px;height:34px;border-radius:8px;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.brand-name{font-size:14px;font-weight:700;color:var(--g900)}
+.brand-sub{font-size:10px;color:var(--g400)}
+.nav{display:flex;gap:2px;flex:1;justify-content:center}
+.nav-btn{padding:7px 18px;border:none;background:none;font-size:13px;font-weight:500;color:var(--g500);cursor:pointer;border-radius:var(--rs);font-family:inherit;transition:.15s}
+.nav-btn:hover{background:var(--g100);color:var(--g800)}
+.nav-btn.active{background:var(--red-50);color:var(--red);font-weight:600}
+.hdr-right{flex-shrink:0;min-width:120px;display:flex;justify-content:flex-end}
+.run-pill{display:none;align-items:center;gap:6px;padding:4px 12px;border-radius:20px;background:var(--yellow-50);color:var(--yellow);font-size:12px;font-weight:600}
+.run-pill.show{display:inline-flex}
+.run-dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:blink 1.2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
 
-/* ── Sidebar ─────────────────────────────────────────────── */
-#sidebar {
-  width: var(--sidebar-w);
-  min-height: 100vh;
-  background: #fff;
-  border-right: 1px solid var(--gray-200);
-  display: flex;
-  flex-direction: column;
-  position: fixed;
-  left: 0; top: 0;
-  z-index: 100;
-}
-.sidebar-logo {
-  padding: 24px 20px 20px;
-  border-bottom: 1px solid var(--gray-200);
-}
-.sidebar-logo .brand { font-size: 13px; font-weight: 600; color: var(--red); letter-spacing: .5px; text-transform: uppercase; }
-.sidebar-logo h1 { font-size: 16px; font-weight: 700; color: var(--gray-800); margin-top: 4px; line-height: 1.3; }
+/* Tabs */
+.tab{display:none}.tab.active{display:block}
 
-.sidebar-status { padding: 16px 20px; border-bottom: 1px solid var(--gray-200); }
-.status-pill {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: 12px; font-weight: 500; padding: 4px 10px;
-  border-radius: 20px; margin-bottom: 6px; width: 100%;
-}
-.pill-running  { background: var(--yellow-light); color: var(--yellow); }
-.pill-done     { background: var(--green-light);  color: var(--green); }
-.pill-hidden   { display: none; }
+/* Hero search */
+.hero{background:linear-gradient(160deg,#fff 0%,var(--g100) 100%);border-bottom:1px solid var(--g200);padding:44px 24px 36px}
+.hero-inner{max-width:720px;margin:0 auto}
+.hero-title{font-size:26px;font-weight:700;color:var(--g900);margin-bottom:6px}
+.hero-sub{font-size:14px;color:var(--g500);margin-bottom:24px}
+.search-card{background:#fff;border:1px solid var(--g200);border-radius:var(--r);padding:20px 22px 14px;box-shadow:var(--shadow-md)}
+.search-row{display:flex;gap:10px;align-items:flex-end}
+.sf{display:flex;flex-direction:column;gap:5px}
+.sf.grow{flex:1}
+.sf.w120{width:120px}
+.sf label{font-size:11px;font-weight:600;color:var(--g600);letter-spacing:.3px;text-transform:uppercase}
+.sf input{padding:10px 13px;border:1.5px solid var(--g200);border-radius:var(--rs);font-size:14px;font-family:inherit;color:var(--g800);outline:none;transition:.15s}
+.sf input:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(204,34,41,.1)}
+.btn-start{padding:10px 22px;background:var(--red);color:#fff;border:none;border-radius:var(--rs);font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;transition:.15s}
+.btn-start:hover{background:var(--red-dark)}
+.btn-start:disabled{opacity:.45;cursor:not-allowed}
+.search-hint{font-size:11px;color:var(--g400);margin-top:10px}
 
-nav { padding: 12px 12px; flex: 1; }
-.nav-item {
-  display: flex; align-items: center; gap: 10px;
-  padding: 10px 12px; border-radius: 8px; cursor: pointer;
-  font-size: 14px; font-weight: 500; color: var(--gray-600);
-  transition: all .15s; margin-bottom: 2px; user-select: none;
-}
-.nav-item:hover { background: var(--gray-100); color: var(--gray-800); }
-.nav-item.active { background: var(--red-light); color: var(--red); }
-.nav-icon { font-size: 18px; width: 24px; text-align: center; }
+/* Tasks */
+.tasks-wrap{max-width:720px;margin:0 auto;padding:24px 24px 40px}
+.tasks-title{font-size:12px;font-weight:700;color:var(--g500);letter-spacing:.5px;text-transform:uppercase;margin-bottom:14px;display:none}
 
-.sidebar-footer { padding: 16px 20px; border-top: 1px solid var(--gray-200); font-size: 11px; color: var(--gray-400); line-height: 1.6; }
+/* Task card */
+.tc{background:#fff;border:1px solid var(--g200);border-radius:var(--r);margin-bottom:14px;overflow:hidden;box-shadow:var(--shadow);border-left:4px solid var(--g200)}
+.tc.running{border-left-color:var(--yellow)}
+.tc.completed{border-left-color:var(--green)}
+.tc.error{border-left-color:#dc2626}
+.tc.awaiting_otp{border-left-color:var(--blue)}
+.tc-head{padding:13px 16px;display:flex;align-items:center;gap:10px}
+.tc-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.dot-running{background:var(--yellow);animation:blink 1.2s infinite}
+.dot-completed{background:var(--green)}
+.dot-error{background:#dc2626}
+.dot-awaiting_otp{background:var(--blue);animation:blink 1.2s infinite}
+.tc-kw{font-size:14px;font-weight:600;flex:1;color:var(--g900)}
+.tc-pct{font-size:13px;font-weight:700;color:var(--g700)}
+.tc-time{font-size:11px;color:var(--g400)}
+.tc-bar{height:3px;background:var(--g100)}
+.tc-fill{height:100%;background:var(--red);transition:width .4s}
+.tc-fill.done{background:var(--green)}
+.tc-fill.anim{background:linear-gradient(90deg,var(--red) 40%,#e8626a 50%,var(--red) 60%);background-size:200% 100%;animation:shimmer 1.4s infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+.tc-body{padding:0 16px 14px}
 
-/* ── Main content ────────────────────────────────────────── */
-#main {
-  margin-left: var(--sidebar-w);
-  flex: 1; padding: 32px 36px;
-  max-width: 900px;
-}
-.page { display: none; }
-.page.active { display: block; }
+/* Toggle sections */
+.tog{display:flex;align-items:center;justify-content:space-between;padding:9px 0;cursor:pointer;user-select:none;border-top:1px solid var(--g100);margin-top:10px}
+.tog-label{font-size:10px;font-weight:700;color:var(--g400);letter-spacing:.6px;text-transform:uppercase}
+.tog-right{display:flex;align-items:center;gap:8px}
+.tog-cnt{background:var(--g100);color:var(--g600);padding:1px 7px;border-radius:20px;font-size:11px;font-weight:600}
+.tog-arr{color:var(--g400);font-size:10px;transition:transform .2s}
+.tog.open .tog-arr{transform:rotate(180deg)}
+.tog-body{display:none}
+.tog.open+.tog-body{display:block}
 
-h2 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
-.page-caption { font-size: 14px; color: var(--gray-600); margin-bottom: 28px; }
+/* Log terminal */
+.task-log{background:#0f172a;color:#94a3b8;border-radius:var(--rs);padding:10px 12px;font-family:'Courier New',monospace;font-size:11px;max-height:150px;overflow-y:auto;line-height:1.7;margin-bottom:4px}
+.log-ok{color:#4ade80}.log-err{color:#f87171}.log-warn{color:#fb923c}
 
-/* ── Card ────────────────────────────────────────────────── */
-.card {
-  background: #fff; border: 1px solid var(--gray-200);
-  border-radius: var(--radius); padding: 24px;
-  box-shadow: var(--shadow); margin-bottom: 16px;
-}
+/* Profile item */
+.pi{border:1px solid var(--g200);border-radius:var(--rs);margin-bottom:5px;overflow:hidden;background:#fff}
+.pi-head{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;transition:background .1s}
+.pi-head:hover{background:var(--g50)}
+.pi-av{width:34px;height:34px;border-radius:50%;background:var(--red-50);color:var(--red);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.pi-info{flex:1;min-width:0}
+.pi-name{font-size:13px;font-weight:600;color:var(--g900)}
+.pi-role{font-size:11px;color:var(--g500);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pi-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.pi-loc{font-size:11px;color:var(--g400)}
+.dur-tag{display:inline-flex;align-items:center;background:var(--g100);color:var(--g600);padding:2px 7px;border-radius:20px;font-size:10px;font-weight:600}
+.pi-arr{color:var(--g400);font-size:10px;transition:transform .2s}
+.pi.open .pi-arr{transform:rotate(180deg)}
 
-/* ── Form elements ───────────────────────────────────────── */
-.field { margin-bottom: 20px; }
-label { display: block; font-size: 13px; font-weight: 600; color: var(--gray-800); margin-bottom: 6px; }
-input[type=text], input[type=email], input[type=password], input[type=number], textarea, select {
-  width: 100%; padding: 9px 12px; border: 1px solid var(--gray-200);
-  border-radius: 8px; font-size: 14px; font-family: inherit;
-  color: var(--gray-800); background: #fff; outline: none;
-  transition: border-color .15s;
-}
-input:focus, textarea:focus, select:focus { border-color: var(--red); box-shadow: 0 0 0 3px rgba(204,34,41,.1); }
-textarea { resize: vertical; min-height: 140px; }
+/* Profile detail */
+.pi-detail{display:none;padding:14px 12px;border-top:1px solid var(--g100);background:var(--g50)}
+.pi.open .pi-detail{display:block}
+.det-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:600px){.det-grid{grid-template-columns:1fr}}
+.dl{font-size:10px;font-weight:700;color:var(--g400);letter-spacing:.6px;text-transform:uppercase;margin-bottom:8px}
+.about-box{background:#fff;border:1px solid var(--g200);border-radius:var(--rs);padding:10px 12px;font-size:12px;color:var(--g600);line-height:1.6;margin-bottom:14px}
+.exp-item{padding-bottom:9px;margin-bottom:9px;border-bottom:1px solid var(--g200)}
+.exp-item:last-child{border-bottom:none;padding-bottom:0;margin-bottom:0}
+.exp-title{font-size:12px;font-weight:600;color:var(--g800)}
+.exp-co{font-size:11px;color:var(--g500);margin-top:2px}
+.exp-desc{font-size:11px;color:var(--g600);margin-top:4px;line-height:1.5}
+.skills-wrap{display:flex;flex-wrap:wrap;gap:4px}
+.stag{display:inline-block;padding:2px 8px;border-radius:4px;background:var(--blue-50);color:var(--blue);font-size:11px;font-weight:500}
+.edu-item{margin-bottom:8px}.edu-item:last-child{margin-bottom:0}
+.edu-school{font-size:12px;font-weight:600;color:var(--g800)}
+.edu-deg{font-size:11px;color:var(--g500);margin-top:2px}
+.edu-yr{font-size:10px;color:var(--g400);margin-top:1px}
+.cert-item{font-size:11px;color:var(--g600);padding:3px 0}
 
-.row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+/* OTP */
+.otp-panel{background:var(--blue-50);border:1.5px solid #93c5fd;border-radius:var(--rs);padding:12px 14px;margin-top:10px}
+.otp-title{font-size:12px;font-weight:600;color:var(--blue);margin-bottom:8px}
+.otp-row{display:flex;gap:8px;align-items:center}
+.otp-input{flex:1;padding:8px 12px;border:1.5px solid #93c5fd;border-radius:6px;font-size:16px;letter-spacing:4px;font-weight:600;text-align:center;outline:none;font-family:inherit}
+.otp-input:focus{border-color:var(--blue)}
 
-/* ── Buttons ─────────────────────────────────────────────── */
-.btn {
-  display: inline-flex; align-items: center; gap: 7px;
-  padding: 9px 20px; border-radius: 8px; font-size: 14px;
-  font-weight: 600; font-family: inherit; cursor: pointer;
-  border: none; transition: all .15s; text-decoration: none;
-}
-.btn-primary { background: var(--red); color: #fff; }
-.btn-primary:hover { background: var(--red-dark); }
-.btn-primary:disabled { opacity: .45; cursor: not-allowed; }
-.btn-outline { background: #fff; color: var(--gray-800); border: 1px solid var(--gray-200); }
-.btn-outline:hover { background: var(--gray-50); border-color: var(--gray-400); }
-.btn-sm { padding: 6px 14px; font-size: 13px; }
-.btn-green { background: var(--green); color: #fff; }
-.btn-green:hover { background: #15803d; }
+/* Dashboard */
+.pg{max-width:920px;margin:0 auto;padding:30px 24px}
+.pg-title{font-size:18px;font-weight:700;color:var(--g900);margin-bottom:22px}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+@media(max-width:700px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
+.stat-c{background:#fff;border:1px solid var(--g200);border-radius:var(--r);padding:18px 20px;box-shadow:var(--shadow)}
+.stat-lbl{font-size:10px;font-weight:700;color:var(--g400);letter-spacing:.6px;text-transform:uppercase;margin-bottom:8px}
+.stat-val{font-size:28px;font-weight:700;color:var(--g900);line-height:1}
+.stat-sub{font-size:11px;color:var(--g400);margin-top:5px}
+.dash-card{background:#fff;border:1px solid var(--g200);border-radius:var(--r);padding:18px 20px;box-shadow:var(--shadow);margin-bottom:14px}
+.dash-card-title{font-size:13px;font-weight:600;color:var(--g700);margin-bottom:14px}
+.kw-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.kw-row:last-child{margin-bottom:0}
+.kw-name{font-size:12px;font-weight:500;color:var(--g700);width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+.kw-bar{flex:1;height:7px;background:var(--g100);border-radius:4px;overflow:hidden}
+.kw-fill{height:100%;background:var(--red);border-radius:4px;transition:width .5s}
+.kw-pct{font-size:11px;font-weight:600;color:var(--g600);width:36px;text-align:right;flex-shrink:0}
+.kw-cnt{font-size:11px;color:var(--g400);width:52px;text-align:right;flex-shrink:0}
+.act-item{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--g100)}
+.act-item:last-child{border-bottom:none}
+.act-dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0}
+.act-text{font-size:12px;color:var(--g700);flex:1}
+.act-kw{font-size:11px;color:var(--g400);flex-shrink:0}
+.act-dur{font-size:10px;color:var(--g400);flex-shrink:0}
 
-/* ── Progress bar ────────────────────────────────────────── */
-.progress-wrap { background: var(--gray-100); border-radius: 6px; height: 8px; overflow: hidden; margin: 8px 0; }
-.progress-bar {
-  height: 100%; background: var(--red); border-radius: 6px;
-  transition: width .4s ease; min-width: 0;
-}
-.progress-bar.done { background: var(--green); }
-.progress-bar.animated {
-  background: linear-gradient(90deg, var(--red) 40%, #e8626a 50%, var(--red) 60%);
-  background-size: 200% 100%;
-  animation: shimmer 1.4s infinite;
-}
-@keyframes shimmer { to { background-position: -200% 0; } }
+/* Match */
+.match-wrap{max-width:720px;margin:0 auto;padding:30px 24px}
+.card{background:#fff;border:1px solid var(--g200);border-radius:var(--r);padding:20px;box-shadow:var(--shadow);margin-bottom:14px}
+.form-field{margin-bottom:14px}
+.form-label{display:block;font-size:11px;font-weight:600;color:var(--g700);margin-bottom:5px;letter-spacing:.3px;text-transform:uppercase}
+.form-input{width:100%;padding:9px 12px;border:1.5px solid var(--g200);border-radius:var(--rs);font-size:13px;font-family:inherit;color:var(--g800);outline:none;transition:.15s}
+.form-input:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(204,34,41,.1)}
+select.form-input{cursor:pointer}
+textarea.form-input{resize:vertical;min-height:120px}
+.tab-bar{display:flex;border-bottom:1px solid var(--g200);margin-bottom:16px}
+.tab-btn{padding:8px 16px;font-size:13px;font-weight:500;color:var(--g400);border:none;background:none;cursor:pointer;font-family:inherit;border-bottom:2px solid transparent;margin-bottom:-1px;transition:.15s}
+.tab-btn.active{color:var(--red);border-bottom-color:var(--red)}
+.tp{display:none}.tp.active{display:block}
+.upload-zone{border:2px dashed var(--g200);border-radius:var(--rs);padding:28px;text-align:center;cursor:pointer;color:var(--g400);transition:.15s}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--red);background:var(--red-50);color:var(--red)}
+.uz-icon{font-size:32px;margin-bottom:6px}
+.file-preview{background:var(--g50);border:1px solid var(--g200);border-radius:var(--rs);padding:9px 12px;font-size:12px;color:var(--g600);margin-top:8px;display:none;max-height:100px;overflow-y:auto;white-space:pre-wrap}
 
-/* ── Task cards ──────────────────────────────────────────── */
-.task-card {
-  background: #fff; border: 1px solid var(--gray-200); border-radius: var(--radius);
-  margin-bottom: 12px; overflow: hidden; box-shadow: var(--shadow);
-}
-.task-header {
-  padding: 14px 18px; display: flex; align-items: center; gap: 12px;
-  cursor: pointer; user-select: none;
-}
-.task-header:hover { background: var(--gray-50); }
-.task-badge {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 3px 9px; border-radius: 20px; font-size: 12px; font-weight: 600;
-  white-space: nowrap;
-}
-.badge-running  { background: var(--yellow-light); color: var(--yellow); }
-.badge-completed{ background: var(--green-light);  color: var(--green); }
-.badge-error    { background: #fef2f2; color: #dc2626; }
-.badge-otp      { background: #eff6ff; color: #1d4ed8; }
-.otp-panel { background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 8px; padding: 14px 16px; margin-top: 12px; }
-.otp-title { font-size: 13px; font-weight: 600; color: #1d4ed8; margin-bottom: 10px; }
-.otp-row   { display: flex; gap: 8px; align-items: center; }
-.otp-input { flex: 1; padding: 8px 12px; border: 1.5px solid #93c5fd; border-radius: 6px; font-size: 16px; letter-spacing: 4px; font-weight: 600; text-align: center; outline: none; }
-.otp-input:focus { border-color: #2563eb; }
-.log-line-warn { color: #b45309; }
-.task-keyword   { font-size: 15px; font-weight: 600; flex: 1; }
-.task-meta      { font-size: 12px; color: var(--gray-400); }
-.task-chevron   { color: var(--gray-400); font-size: 12px; transition: transform .2s; }
-.task-card.open .task-chevron { transform: rotate(180deg); }
-.task-body      { padding: 0 18px 16px; display: none; }
-.task-card.open .task-body { display: block; }
-.task-stats     { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin: 12px 0; }
-.stat-box       { background: var(--gray-50); border-radius: 8px; padding: 10px 14px; }
-.stat-label     { font-size: 11px; color: var(--gray-400); font-weight: 500; margin-bottom: 2px; }
-.stat-value     { font-size: 20px; font-weight: 700; color: var(--gray-800); }
-.task-log {
-  background: #0f172a; color: #94a3b8; border-radius: 8px;
-  padding: 12px 14px; font-family: 'Courier New', monospace; font-size: 12px;
-  max-height: 140px; overflow-y: auto; line-height: 1.7; margin-top: 12px;
-}
-.log-line-ok  { color: #4ade80; }
-.log-line-err { color: #f87171; }
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border-radius:var(--rs);font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;border:none;transition:.15s}
+.btn-red{background:var(--red);color:#fff}.btn-red:hover{background:var(--red-dark)}
+.btn-red:disabled{opacity:.45;cursor:not-allowed}
+.btn-outline{background:#fff;color:var(--g700);border:1px solid var(--g200)}.btn-outline:hover{background:var(--g50)}
+.btn-green{background:var(--green);color:#fff}.btn-green:hover{background:#15803d}
+.btn-sm{padding:5px 12px;font-size:12px}
 
-/* ── Profile list (streaming) ────────────────────────────── */
-.profiles-section { margin-top: 14px; }
-.profiles-section-label {
-  font-size: 11px; font-weight: 600; color: var(--gray-400);
-  letter-spacing: .5px; text-transform: uppercase; margin-bottom: 8px;
-}
-.profile-row {
-  display: flex; align-items: center; gap: 10px;
-  padding: 8px 10px; border-radius: 8px; border: 1px solid var(--gray-200);
-  margin-bottom: 6px; background: var(--gray-50);
-  font-size: 13px;
-}
-.profile-avatar {
-  width: 32px; height: 32px; border-radius: 50%;
-  background: var(--red-light); color: var(--red);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 13px; font-weight: 700; flex-shrink: 0;
-}
-.profile-info { flex: 1; min-width: 0; }
-.profile-name { font-weight: 600; color: var(--gray-800); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.profile-title { font-size: 12px; color: var(--gray-400); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.profile-loc { font-size: 11px; color: var(--gray-400); flex-shrink: 0; }
-.profiles-more { font-size: 12px; color: var(--gray-400); text-align: center; padding: 6px; }
+/* Result cards */
+.result-card{border:1px solid var(--g200);border-radius:var(--rs);overflow:hidden;background:#fff;margin-bottom:8px}
+.result-top{display:grid;grid-template-columns:44px 1fr auto;align-items:center;padding:12px 14px;gap:12px}
+.result-rank{width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.result-rank.gold{background:#d97706}.result-rank.silver{background:#9ca3af}.result-rank.bronze{background:#b45309}
+.result-name{font-size:14px;font-weight:600}
+.result-meta{font-size:11px;color:var(--g400);margin-top:2px}
+.score-big{font-size:24px;font-weight:700;text-align:right}
+.score-sub{font-size:10px;color:var(--g400);text-align:right}
+.result-tags{padding:0 14px 10px;display:flex;flex-wrap:wrap;gap:4px}
+.rtag{display:inline-block;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:500}
+.rtag-g{background:var(--green-50);color:var(--green)}
+.rtag-r{background:#fef2f2;color:#dc2626}
+.cred-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+.cred-ACCEPT{background:var(--green-50);color:var(--green)}
+.cred-REVIEW{background:var(--yellow-50);color:var(--yellow)}
+.cred-SOFT_REJECT{background:#fef2f2;color:#dc2626}
 
-/* ── Results table ───────────────────────────────────────── */
-.results-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 20px; }
-.result-row {
-  border: 1px solid var(--gray-200); border-radius: var(--radius);
-  margin-bottom: 10px; overflow: hidden; background: #fff;
-}
-.result-top {
-  display: grid; grid-template-columns: 48px 1fr auto;
-  align-items: center; padding: 14px 16px; gap: 14px;
-}
-.result-rank {
-  width: 36px; height: 36px; background: var(--red); color: #fff;
-  border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  font-size: 14px; font-weight: 700;
-}
-.result-rank.gold   { background: #d97706; }
-.result-rank.silver { background: #9ca3af; }
-.result-rank.bronze { background: #b45309; }
-.result-name   { font-size: 15px; font-weight: 600; }
-.result-meta   { font-size: 12px; color: var(--gray-400); margin-top: 2px; }
-.result-score  { text-align: right; }
-.score-big     { font-size: 26px; font-weight: 700; color: var(--gray-800); }
-.score-sub     { font-size: 11px; color: var(--gray-400); }
-.result-detail { padding: 0 16px 14px; border-top: 1px solid var(--gray-100); }
-.tag {
-  display: inline-block; padding: 2px 8px; border-radius: 4px;
-  font-size: 12px; font-weight: 500; margin: 2px;
-}
-.tag-green { background: var(--green-light); color: var(--green); }
-.tag-red   { background: #fef2f2; color: #dc2626; }
-.cred-badge {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600;
-}
-.cred-ACCEPT { background: var(--green-light); color: var(--green); }
-.cred-REVIEW { background: var(--yellow-light); color: var(--yellow); }
-.cred-SOFT_REJECT { background: #fef2f2; color: #dc2626; }
+/* Toasts — TOP RIGHT */
+#toasts{position:fixed;top:70px;right:20px;z-index:999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{background:#fff;border:1px solid var(--g200);border-radius:10px;padding:11px 16px;font-size:13px;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:10px;min-width:260px;max-width:340px;animation:slideR .25s ease;pointer-events:auto}
+.toast.success{border-left:4px solid var(--green)}
+.toast.error{border-left:4px solid #dc2626}
+.toast.info{border-left:4px solid var(--blue)}
+@keyframes slideR{from{transform:translateX(110%);opacity:0}to{transform:none;opacity:1}}
 
-/* ── JD tabs ─────────────────────────────────────────────── */
-.tab-bar { display: flex; border-bottom: 1px solid var(--gray-200); margin-bottom: 20px; }
-.tab-btn {
-  padding: 9px 18px; font-size: 14px; font-weight: 500; color: var(--gray-400);
-  border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent;
-  margin-bottom: -1px; font-family: inherit; transition: .15s;
-}
-.tab-btn.active { color: var(--red); border-bottom-color: var(--red); }
-.tab-pane { display: none; }
-.tab-pane.active { display: block; }
-
-/* ── Upload zone ─────────────────────────────────────────── */
-.upload-zone {
-  border: 2px dashed var(--gray-200); border-radius: var(--radius);
-  padding: 32px; text-align: center; cursor: pointer;
-  transition: .15s; color: var(--gray-400);
-}
-.upload-zone:hover, .upload-zone.drag { border-color: var(--red); background: var(--red-light); color: var(--red); }
-.upload-zone .icon { font-size: 36px; margin-bottom: 8px; }
-.upload-zone p { font-size: 14px; font-weight: 500; }
-.upload-zone small { font-size: 12px; }
-#file-preview {
-  background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 8px;
-  padding: 10px 14px; font-size: 13px; color: var(--gray-600); margin-top: 10px;
-  display: none; max-height: 120px; overflow-y: auto; white-space: pre-wrap;
-}
-
-/* ── Toast ───────────────────────────────────────────────── */
-#toasts { position: fixed; bottom: 24px; right: 24px; z-index: 999; display: flex; flex-direction: column; gap: 8px; }
-.toast {
-  background: #fff; border: 1px solid var(--gray-200); border-radius: 10px;
-  padding: 12px 18px; font-size: 14px; box-shadow: var(--shadow-md);
-  display: flex; align-items: center; gap: 10px; min-width: 280px;
-  animation: slideIn .25s ease;
-}
-.toast.success { border-left: 4px solid var(--green); }
-.toast.error   { border-left: 4px solid #dc2626; }
-.toast.info    { border-left: 4px solid var(--blue); }
-@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: none; opacity: 1; } }
-
-/* ── Empty state ─────────────────────────────────────────── */
-.empty {
-  text-align: center; padding: 60px 20px; color: var(--gray-400);
-}
-.empty .icon { font-size: 48px; margin-bottom: 12px; }
-.empty p { font-size: 15px; font-weight: 500; color: var(--gray-600); }
-.empty small { font-size: 13px; }
-
-.hint { font-size: 12px; color: var(--gray-400); margin-top: 4px; }
-.section-label { font-size: 12px; font-weight: 600; color: var(--gray-400); letter-spacing: .5px; text-transform: uppercase; margin-bottom: 12px; margin-top: 24px; }
+/* Empty */
+.empty{text-align:center;padding:40px 20px;color:var(--g400)}
+.empty-icon{font-size:36px;margin-bottom:10px}
+.empty-title{font-size:14px;font-weight:500;color:var(--g600)}
+.empty-sub{font-size:12px;margin-top:4px}
 </style>
 </head>
 <body>
 
-<!-- ── Sidebar ──────────────────────────────────────────────────────────── -->
-<aside id="sidebar">
-  <div class="sidebar-logo">
-    <div class="brand">Techcombank</div>
-    <h1>Recruitment AI</h1>
+<!-- ── Header ── -->
+<header id="hdr">
+  <div class="brand">
+    <div class="brand-mark">TC</div>
+    <div>
+      <div class="brand-name">Techcombank</div>
+      <div class="brand-sub">Recruitment AI</div>
+    </div>
   </div>
-  <div class="sidebar-status">
-    <div class="status-pill pill-running pill-hidden" id="pill-running">🟡 <span id="pill-running-text"></span></div>
-    <div class="status-pill pill-done pill-hidden" id="pill-done">🟢 <span id="pill-done-text"></span></div>
-  </div>
-  <nav>
-    <div class="nav-item active" onclick="navigate('new-task')">
-      <span class="nav-icon">🔍</span> New Scrape Task
-    </div>
-    <div class="nav-item" onclick="navigate('monitor')">
-      <span class="nav-icon">📡</span> Monitor Tasks
-    </div>
-    <div class="nav-item" onclick="navigate('match')">
-      <span class="nav-icon">📊</span> Match Results
-    </div>
+  <nav class="nav">
+    <button class="nav-btn active" onclick="switchTab('scraper',this)">🔍 Scraper</button>
+    <button class="nav-btn" onclick="switchTab('dashboard',this)">📊 Dashboard</button>
+    <button class="nav-btn" onclick="switchTab('match',this)">🤝 Match</button>
   </nav>
-  <div class="sidebar-footer">
-    Part 1 — LinkedIn Scraper<br>
-    Part 2 — Job Matching Engine<br>
-    Part 3 — Credibility Filter
+  <div class="hdr-right">
+    <span class="run-pill" id="run-pill"><span class="run-dot"></span> <span id="run-txt"></span></span>
   </div>
-</aside>
+</header>
 
-<!-- ── Main ─────────────────────────────────────────────────────────────── -->
-<main id="main">
+<!-- ══════════════════════════ SCRAPER TAB ══════════════════════════ -->
+<div id="tab-scraper" class="tab active">
 
-  <!-- Page: New Task -->
-  <div class="page active" id="page-new-task">
-    <h2>New Scrape Task</h2>
-    <p class="page-caption">Enter a keyword and how many profiles to collect. Credentials are loaded from <code>.env</code>.</p>
-
-    <div class="card">
-      <div class="row">
-        <div class="field">
-          <label>Search keyword</label>
-          <input type="text" id="kw" placeholder="e.g. Data Engineer, Risk Manager Vietnam"
-                 onkeydown="if(event.key==='Enter') startTask()">
+  <!-- Hero search -->
+  <div class="hero">
+    <div class="hero-inner">
+      <h1 class="hero-title">Find LinkedIn Candidates</h1>
+      <p class="hero-sub">Enter a keyword to discover matching profiles — credentials loaded from <code>.env</code></p>
+      <div class="search-card">
+        <div class="search-row">
+          <div class="sf grow">
+            <label>Keyword</label>
+            <input id="kw" type="text" placeholder="e.g. Data Engineer, Risk Manager Vietnam"
+                   onkeydown="if(event.key==='Enter')startTask()">
+          </div>
+          <div class="sf w120">
+            <label>Profiles</label>
+            <input id="cnt" type="number" value="10" min="1" max="200">
+          </div>
+          <div class="sf">
+            <label>&nbsp;</label>
+            <button class="btn-start" id="start-btn" onclick="startTask()">🚀 Start Scraping</button>
+          </div>
         </div>
-        <div class="field">
-          <label>Number of profiles</label>
-          <input type="number" id="cnt" value="10" min="1" max="200">
-        </div>
-      </div>
-      <p class="hint" style="margin-bottom:20px">
-        Pages searched = ⌈profiles / 10⌉ — e.g. 20 profiles → 2 search pages
-      </p>
-      <button class="btn btn-primary" id="start-btn" onclick="startTask()">
-        🚀 Start Scraping
-      </button>
-    </div>
-  </div>
-
-  <!-- Page: Monitor -->
-  <div class="page" id="page-monitor">
-    <h2>Monitor Tasks</h2>
-    <p class="page-caption">Tasks run in the background. Profiles appear in real-time as they are scraped.</p>
-    <div id="task-list">
-      <div class="empty">
-        <div class="icon">📭</div>
-        <p>No tasks yet</p>
-        <small>Go to <b>New Scrape Task</b> to start one</small>
+        <p class="search-hint">Pages = ⌈profiles ÷ 10⌉ &nbsp;·&nbsp; ~10 profiles per search page</p>
       </div>
     </div>
   </div>
 
-  <!-- Page: Match Results -->
-  <div class="page" id="page-match">
-    <h2>Match Results</h2>
-    <p class="page-caption">Select a completed scrape task, upload a JD, and run the pipeline.</p>
+  <!-- Tasks inline -->
+  <div class="tasks-wrap">
+    <div class="tasks-title" id="tasks-title">Tasks</div>
+    <div id="tasks-list"></div>
+  </div>
+</div>
 
+<!-- ══════════════════════════ DASHBOARD TAB ═════════════════════════ -->
+<div id="tab-dashboard" class="tab">
+  <div class="pg">
+    <div class="pg-title">Dashboard</div>
+    <div class="stats-grid">
+      <div class="stat-c"><div class="stat-lbl">Profiles Today</div><div class="stat-val" id="d-total">0</div><div class="stat-sub">across all tasks</div></div>
+      <div class="stat-c"><div class="stat-lbl">Tasks</div><div class="stat-val" id="d-tasks">0</div><div class="stat-sub">total sessions</div></div>
+      <div class="stat-c"><div class="stat-lbl">Active</div><div class="stat-val" id="d-active">0</div><div class="stat-sub">running now</div></div>
+      <div class="stat-c"><div class="stat-lbl">Avg Time / Profile</div><div class="stat-val" id="d-avg">—</div><div class="stat-sub">extraction seconds</div></div>
+    </div>
+    <div class="dash-card">
+      <div class="dash-card-title">Keyword Progress</div>
+      <div id="dash-kw">
+        <div class="empty"><div class="empty-icon">📭</div><div class="empty-title">No tasks yet</div></div>
+      </div>
+    </div>
+    <div class="dash-card">
+      <div class="dash-card-title">Recent Profiles</div>
+      <div id="dash-act">
+        <div class="empty"><div class="empty-title">No profiles scraped yet</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ MATCH TAB ═════════════════════════════ -->
+<div id="tab-match" class="tab">
+  <div class="match-wrap">
+    <div class="pg-title">Match JD to Profiles</div>
     <div class="card">
-      <div class="field">
-        <label>Scrape task</label>
-        <select id="task-select" onchange="onTaskSelect()">
+      <div class="form-field">
+        <label class="form-label">Completed scrape task</label>
+        <select id="task-sel" class="form-input" onchange="onTaskSel()">
           <option value="">— Select a completed task —</option>
         </select>
       </div>
-      <div id="task-summary" style="display:none" class="hint"></div>
+      <div id="task-sel-hint" style="font-size:12px;color:var(--g400)"></div>
     </div>
-
-    <div class="card" id="jd-section" style="display:none">
-      <div class="section-label">Job Description</div>
+    <div class="card" id="jd-card" style="display:none">
+      <div class="dash-card-title" style="margin-bottom:14px">Job Description</div>
       <div class="tab-bar">
-        <button class="tab-btn active" onclick="switchTab('upload')">📁 Upload file</button>
-        <button class="tab-btn" onclick="switchTab('paste')">✏️ Paste text</button>
+        <button class="tab-btn active" onclick="switchJdTab('paste',this)">✏️ Paste text</button>
+        <button class="tab-btn" onclick="switchJdTab('upload',this)">📁 Upload file</button>
       </div>
-      <div class="tab-pane active" id="tab-upload">
-        <div class="upload-zone" id="upload-zone" onclick="document.getElementById('jd-file').click()"
+      <div class="tp active" id="jd-paste-tab">
+        <textarea id="jd-paste" class="form-input" placeholder="Job Title&#10;&#10;Key Responsibilities:&#10;- ...&#10;&#10;Required:&#10;- 5+ years Data Engineering"></textarea>
+      </div>
+      <div class="tp" id="jd-upload-tab">
+        <div class="upload-zone" id="upload-zone"
+             onclick="document.getElementById('jd-file').click()"
              ondragover="event.preventDefault();this.classList.add('drag')"
              ondragleave="this.classList.remove('drag')"
              ondrop="handleDrop(event)">
-          <div class="icon">📄</div>
-          <p>Click to upload or drag & drop</p>
-          <small>Supports .docx and .txt</small>
+          <div class="uz-icon">📄</div>
+          <p style="font-size:13px;font-weight:500">Click to upload or drag &amp; drop</p>
+          <small style="font-size:11px">Supports .docx and .txt</small>
         </div>
         <input type="file" id="jd-file" accept=".docx,.txt,.md" style="display:none" onchange="onFileSelect(this)">
-        <pre id="file-preview"></pre>
-      </div>
-      <div class="tab-pane" id="tab-paste">
-        <textarea id="jd-paste" placeholder="Job Title&#10;&#10;Key Responsibilities:&#10;- ...&#10;&#10;Required:&#10;- 5+ years experience in Data Engineering&#10;- Strong Python, Spark, Airflow"></textarea>
+        <pre class="file-preview" id="file-preview"></pre>
       </div>
     </div>
-
-    <div id="run-section" style="display:none">
-      <button class="btn btn-primary" onclick="runMatch()">⚡ Run Credibility Filter + Matching</button>
+    <div id="match-run-wrap" style="display:none;margin-bottom:14px">
+      <button class="btn btn-red" onclick="runMatch()">⚡ Run Credibility Filter + Matching</button>
     </div>
-
-    <div id="results-section" style="margin-top:24px; display:none">
-      <div class="results-stats" id="results-stats"></div>
-      <div id="results-list"></div>
+    <div id="match-results" style="display:none">
+      <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:16px" id="match-stats"></div>
+      <div id="match-list"></div>
       <button class="btn btn-outline btn-sm" style="margin-top:8px" onclick="downloadCSV()">⬇️ Download CSV</button>
     </div>
   </div>
+</div>
 
-</main>
-
-<!-- ── Toasts ─────────────────────────────────────────────────────────────── -->
+<!-- Toasts -->
 <div id="toasts"></div>
 
 <script>
-const API = '';
-
 // ── State ─────────────────────────────────────────────────────────────────
-let tasks = {};
-let notifiedTasks = new Set();
-let pollInterval = null;
-let profilePolls = {};     // tid → interval id for per-task profile polling
-let taskProfiles = {};     // tid → latest profiles array
-let lastMatchResults = null;
-let jdFileData = null;
+const S = {
+  tasks: {},       // tid → task (no profiles key)
+  profiles: {},    // tid → profiles[]
+  polls: {},       // tid → interval id
+  rendered: {},    // tid → number of profiles already rendered
+  notified: new Set(),
+  mainPoll: null,
+  lastMatch: null,
+};
 
-// ── Navigation ─────────────────────────────────────────────────────────────
-function navigate(page) {
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-  document.getElementById('page-' + page).classList.add('active');
-  event.currentTarget.classList.add('active');
-
-  if (page === 'monitor') { refreshTasks(); startPolling(); }
-  if (page === 'match') populateTaskSelect();
+// ── Tab switch ────────────────────────────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'match') populateMatchSelect();
 }
 
 // ── Start task ─────────────────────────────────────────────────────────────
 async function startTask() {
   const kw  = document.getElementById('kw').value.trim();
   const cnt = parseInt(document.getElementById('cnt').value) || 10;
-
-  if (!kw) { toast('Enter a keyword first', 'error'); return; }
-
+  if (!kw) { toast('Please enter a keyword first', 'error'); return; }
   const btn = document.getElementById('start-btn');
   btn.disabled = true; btn.textContent = 'Starting…';
-
-  const fd = new FormData();
-  fd.append('keyword', kw);
-  fd.append('count', cnt);
-
+  const fd = new FormData(); fd.append('keyword', kw); fd.append('count', cnt);
   try {
-    const res  = await fetch(API + '/api/tasks', { method: 'POST', body: fd });
-    const data = await res.json();
-    toast(`Task started for "${kw}"`, 'success');
-    btn.disabled = false; btn.textContent = '🚀 Start Scraping';
+    await fetch('/api/tasks', { method: 'POST', body: fd });
     document.getElementById('kw').value = '';
-    document.querySelectorAll('.nav-item')[1].click();
-  } catch(e) {
-    toast('Failed to start task: ' + e.message, 'error');
-    btn.disabled = false; btn.textContent = '🚀 Start Scraping';
-  }
+    toast(`Task started: "${kw}"`, 'success');
+    await refreshTasks();
+    startMainPoll();
+  } catch(e) { toast('Failed: ' + e.message, 'error'); }
+  btn.disabled = false; btn.textContent = '🚀 Start Scraping';
 }
 
-// ── Fetch + render task list ───────────────────────────────────────────────
+// ── Poll task list ─────────────────────────────────────────────────────────
 async function refreshTasks() {
   try {
-    const res  = await fetch(API + '/api/tasks');
-    const list = await res.json();
-    tasks = {};
-    list.forEach(t => tasks[t.id] = t);
+    const list = await fetch('/api/tasks').then(r => r.json());
+    S.tasks = {};
+    list.forEach(t => S.tasks[t.id] = t);
     renderTasks(list);
-    updateSidebarStatus(list);
-    checkNotifications(list);
-    // Start profile polling for running/open tasks
+    updatePill(list);
+    checkNotifs(list);
     list.forEach(t => {
-      if (t.status === 'running' || t.status === 'awaiting_otp') {
-        startProfilePoll(t.id);
-      }
+      if (t.status === 'running' || t.status === 'awaiting_otp') startProfPoll(t.id);
     });
   } catch(e) {}
 }
 
+function startMainPoll() {
+  if (S.mainPoll) return;
+  S.mainPoll = setInterval(async () => {
+    await refreshTasks();
+    const any = Object.values(S.tasks).some(t => t.status==='running'||t.status==='awaiting_otp');
+    if (!any) { clearInterval(S.mainPoll); S.mainPoll = null; }
+  }, 3000);
+}
+
+// ── Render task list ───────────────────────────────────────────────────────
 function renderTasks(list) {
-  const el = document.getElementById('task-list');
+  const el   = document.getElementById('tasks-list');
+  const ttl  = document.getElementById('tasks-title');
   if (!list.length) {
-    el.innerHTML = `<div class="empty"><div class="icon">📭</div><p>No tasks yet</p><small>Go to <b>New Scrape Task</b> to start one</small></div>`;
-    return;
+    el.innerHTML = `<div class="empty"><div class="empty-icon">📭</div><div class="empty-title">No tasks yet</div><div class="empty-sub">Enter a keyword above to start</div></div>`;
+    ttl.style.display = 'none'; return;
   }
-  list.sort((a,b) => (a.status !== 'running') - (b.status !== 'running'));
-  // Preserve open state
-  const openIds = new Set([...document.querySelectorAll('.task-card.open')].map(c => c.id.replace('tc-','')));
-  el.innerHTML = list.map(t => taskCard(t, openIds.has(t.id))).join('');
-  // Re-render profiles for open cards
-  openIds.forEach(tid => {
-    if (taskProfiles[tid]) renderProfiles(tid, taskProfiles[tid]);
+  ttl.style.display = 'block';
+
+  // Preserve expand state
+  const openLogs = new Set([...document.querySelectorAll('.ltog.open')].map(e => e.dataset.tid));
+  const openProf = new Set([...document.querySelectorAll('.ptog.open')].map(e => e.dataset.tid));
+  const openPi   = new Set([...document.querySelectorAll('.pi.open')].map(e => e.dataset.pid));
+
+  list = [...list].sort((a,b) => (a.status!=='running')-(b.status!=='running'));
+  el.innerHTML = list.map(t => buildCard(t, openLogs.has(t.id), openProf.has(t.id))).join('');
+
+  list.forEach(t => {
+    if (S.profiles[t.id]) appendProfiles(t.id, S.profiles[t.id], openPi, true);
+  });
+  openLogs.forEach(tid => {
+    const log = document.querySelector(`.task-log[data-tid="${tid}"]`);
+    if (log) log.scrollTop = log.scrollHeight;
   });
 }
 
-function taskCard(t, isOpen = false) {
-  const pct = Math.round(t.progress / Math.max(t.total, 1) * 100);
-  const isOtp = t.status === 'awaiting_otp';
-  const badgeClass = { running: 'badge-running', completed: 'badge-completed', error: 'badge-error', awaiting_otp: 'badge-otp' }[t.status] || '';
-  const badgeText  = { running: '🟡 Running', completed: '🟢 Completed', error: '🔴 Error', awaiting_otp: '🔐 OTP Required' }[t.status] || t.status;
-  const barClass   = t.status === 'completed' ? 'done' : (t.status === 'running' || isOtp ? 'animated' : '');
+function buildCard(t, logsOpen, profOpen) {
+  const pct  = Math.round(t.progress / Math.max(t.total,1) * 100);
+  const fill = t.status==='completed' ? 'done' : (t.status==='running'||t.status==='awaiting_otp') ? 'anim' : '';
+  const logs = (t.logs||[]).slice(-30).map(l => {
+    const c = l.includes('ERROR') ? 'log-err' : l.includes('Scraped')||l.includes('Done') ? 'log-ok' : l.includes('OTP')||l.includes('warn') ? 'log-warn' : '';
+    return `<div class="${c}">${esc(l)}</div>`;
+  }).join('') || '<span style="color:#475569">Waiting for logs…</span>';
 
-  const logHtml = (t.logs || []).slice(-20).map(l => {
-    const cls = l.includes('ERROR') ? 'log-line-err'
-              : l.includes('Done') || l.includes('Scraped') ? 'log-line-ok'
-              : l.includes('OTP') || l.includes('verification') ? 'log-line-warn' : '';
-    return `<div class="${cls}">${escHtml(l)}</div>`;
-  }).join('');
-
-  const otpPanel = isOtp ? `
+  const otp = t.status==='awaiting_otp' ? `
     <div class="otp-panel">
-      <div class="otp-title">🔐 LinkedIn sent a verification code to your email/phone</div>
+      <div class="otp-title">🔐 LinkedIn requires verification — enter the code sent to your email/phone</div>
       <div class="otp-row">
-        <input class="otp-input" id="otp-${t.id}" type="text" maxlength="8" placeholder="Enter code…" autocomplete="one-time-code">
-        <button class="btn btn-primary btn-sm" onclick="submitOtp('${t.id}')">Submit</button>
+        <input class="otp-input" id="otp-${t.id}" type="text" maxlength="8" placeholder="123456" autocomplete="one-time-code">
+        <button class="btn btn-red btn-sm" onclick="submitOtp('${t.id}')">Submit</button>
       </div>
     </div>` : '';
 
-  const matchBtn = t.status === 'completed'
-    ? `<button class="btn btn-green btn-sm" style="margin-top:12px" onclick="goToMatch('${t.id}')">📊 Match JD against these profiles</button>`
-    : '';
-
-  const dlBtn = t.status === 'completed'
-    ? `<a class="btn btn-outline btn-sm" style="margin-top:8px;margin-left:8px" href="/api/tasks/${t.id}/download" download>⬇️ Download JSON</a>`
-    : '';
+  const err = t.status==='error' ? `<div style="color:#dc2626;font-size:12px;margin-top:8px">❌ ${esc(t.error||'Unknown error')}</div>` : '';
+  const dl  = t.status==='completed' ? `<a class="btn btn-outline btn-sm" href="/api/tasks/${t.id}/download" download>⬇️ Download JSON</a>` : '';
+  const mtc = t.status==='completed' ? `<button class="btn btn-green btn-sm" onclick="goMatch('${t.id}')">📊 Match JD</button>` : '';
 
   return `
-  <div class="task-card ${isOpen ? 'open' : ''}" id="tc-${t.id}">
-    <div class="task-header" onclick="toggleCard('${t.id}')">
-      <span class="task-badge ${badgeClass}">${badgeText}</span>
-      <span class="task-keyword">${escHtml(t.keyword)}</span>
-      <span class="task-meta">${t.started_at}</span>
-      <span class="task-chevron">▼</span>
+<div class="tc ${t.status}">
+  <div class="tc-head">
+    <div class="tc-dot dot-${t.status}"></div>
+    <div class="tc-kw">${esc(t.keyword)}</div>
+    <div class="tc-pct">${t.progress}/${t.total} · ${pct}%</div>
+    <div class="tc-time">${t.started_at||''}</div>
+  </div>
+  <div class="tc-bar"><div class="tc-fill ${fill}" style="width:${pct}%"></div></div>
+  <div class="tc-body">
+    ${otp}${err}
+
+    <div class="tog ltog ${logsOpen?'open':''}" data-tid="${t.id}" onclick="togEl(this)">
+      <span class="tog-label">📋 Logs</span>
+      <span class="tog-right"><span class="tog-cnt">${(t.logs||[]).length}</span><span class="tog-arr">▼</span></span>
     </div>
-    <div class="task-body">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
-        <span style="font-size:13px;color:var(--gray-600)">${t.progress} / ${t.total} profiles</span>
-        <span style="font-size:13px;font-weight:700;color:${pct===100?'var(--green)':'var(--gray-800)'}">${pct}%</span>
-      </div>
-      <div class="progress-wrap"><div class="progress-bar ${barClass}" style="width:${pct}%"></div></div>
-      <div class="task-stats">
-        <div class="stat-box"><div class="stat-label">Scraped</div><div class="stat-value">${t.progress}</div></div>
-        <div class="stat-box"><div class="stat-label">Target</div><div class="stat-value">${t.total}</div></div>
-        <div class="stat-box"><div class="stat-label">Progress</div><div class="stat-value">${pct}%</div></div>
-      </div>
-      ${t.status === 'error' ? `<div style="color:#dc2626;font-size:13px;margin-top:8px">❌ ${escHtml(t.error||'Unknown error')}</div>` : ''}
-      ${otpPanel}
-      <div class="profiles-section">
-        <div class="profiles-section-label">Scraped profiles</div>
-        <div id="profiles-${t.id}"><div class="hint">Waiting for profiles…</div></div>
-      </div>
-      <div class="task-log" id="log-${t.id}">${logHtml || '<div style="color:#475569">Waiting for logs…</div>'}</div>
-      ${matchBtn}${dlBtn}
+    <div class="tog-body">
+      <div class="task-log" data-tid="${t.id}">${logs}</div>
     </div>
-  </div>`;
+
+    <div class="tog ptog ${profOpen?'open':''}" data-tid="${t.id}" onclick="togEl(this)">
+      <span class="tog-label">👥 Profiles</span>
+      <span class="tog-right"><span class="tog-cnt" id="pc-${t.id}">${(S.profiles[t.id]||[]).length}</span><span class="tog-arr">▼</span></span>
+    </div>
+    <div class="tog-body">
+      <div id="pl-${t.id}"><div style="font-size:12px;color:var(--g400);padding:6px 0">Waiting for profiles…</div></div>
+    </div>
+
+    ${dl||mtc ? `<div style="display:flex;gap:8px;margin-top:10px">${dl}${mtc}</div>` : ''}
+  </div>
+</div>`;
 }
 
-function renderProfiles(tid, profiles) {
-  const el = document.getElementById('profiles-' + tid);
-  if (!el) return;
-  if (!profiles || !profiles.length) {
-    el.innerHTML = '<div class="hint">No profiles yet…</div>';
-    return;
+function togEl(el) {
+  el.classList.toggle('open');
+  if (el.classList.contains('ltog') && el.classList.contains('open')) {
+    const log = document.querySelector(`.task-log[data-tid="${el.dataset.tid}"]`);
+    if (log) log.scrollTop = log.scrollHeight;
   }
-  const visible = profiles.slice(0, 8);
-  const extra   = profiles.length - visible.length;
-  el.innerHTML = visible.map(p => {
-    const initials = (p.full_name || '?').split(' ').map(w => w[0]).join('').substring(0,2).toUpperCase();
-    return `
-    <div class="profile-row">
-      <div class="profile-avatar">${initials}</div>
-      <div class="profile-info">
-        <div class="profile-name">${escHtml(p.full_name || '—')}</div>
-        <div class="profile-title">${escHtml(p.current_title || '—')}</div>
-      </div>
-      <div class="profile-loc">${escHtml(p.location || '')}</div>
-    </div>`;
-  }).join('') + (extra > 0 ? `<div class="profiles-more">+${extra} more profiles</div>` : '');
 }
 
-// ── Per-task profile polling ───────────────────────────────────────────────
-function startProfilePoll(tid) {
-  if (profilePolls[tid]) return;
-  profilePolls[tid] = setInterval(async () => {
+// ── Profile polling ───────────────────────────────────────────────────────
+function startProfPoll(tid) {
+  if (S.polls[tid]) return;
+  S.polls[tid] = setInterval(async () => {
     try {
-      const res  = await fetch(`${API}/api/tasks/${tid}/profiles`);
-      const data = await res.json();
-      taskProfiles[tid] = data.profiles || [];
-      renderProfiles(tid, taskProfiles[tid]);
-      // Update progress display
-      const t = tasks[tid];
-      if (t) {
-        t.progress = data.progress;
-        const pct = Math.round(data.progress / Math.max(data.total, 1) * 100);
-        const statEl = document.querySelector(`#tc-${tid} .stat-value`);
-        if (statEl) statEl.textContent = data.progress;
-      }
-      if (data.status === 'completed' || data.status === 'error') {
-        clearInterval(profilePolls[tid]);
-        delete profilePolls[tid];
-      }
+      const d = await fetch(`/api/tasks/${tid}/profiles`).then(r => r.json());
+      S.profiles[tid] = d.profiles || [];
+      appendProfiles(tid, S.profiles[tid], new Set(), false);
+      const badge = document.getElementById('pc-' + tid);
+      if (badge) badge.textContent = S.profiles[tid].length;
+      if (d.status==='completed'||d.status==='error') { clearInterval(S.polls[tid]); delete S.polls[tid]; }
     } catch(e) {}
   }, 2000);
 }
 
-async function submitOtp(tid) {
-  const input = document.getElementById('otp-' + tid);
-  const code  = input ? input.value.trim() : '';
-  if (!code) { toast('Enter the OTP code first', 'error'); return; }
-  const fd = new FormData(); fd.append('code', code);
-  const r  = await fetch(`/api/tasks/${tid}/otp`, { method: 'POST', body: fd });
-  if (r.ok) toast('OTP submitted — continuing…', 'success');
-  else toast('Failed to submit OTP', 'error');
+function appendProfiles(tid, profiles, openPids, fullReset) {
+  const wrap = document.getElementById('pl-' + tid);
+  if (!wrap) return;
+  if (!profiles.length) { wrap.innerHTML = '<div style="font-size:12px;color:var(--g400);padding:6px 0">No profiles yet…</div>'; return; }
+  if (fullReset) { S.rendered[tid] = 0; wrap.innerHTML = ''; }
+  const start = S.rendered[tid] || 0;
+  if (start >= profiles.length) return;
+  profiles.slice(start).forEach((p, i) => {
+    const idx = start + i;
+    const key = tid + '-' + idx;
+    wrap.insertAdjacentHTML('beforeend', buildProfItem(p, key, openPids.has(key)));
+  });
+  S.rendered[tid] = profiles.length;
 }
 
-function toggleCard(id) {
-  const card   = document.getElementById('tc-' + id);
-  const wasOpen = card.classList.contains('open');
-  document.querySelectorAll('.task-card.open').forEach(c => c.classList.remove('open'));
-  if (!wasOpen) {
-    card.classList.add('open');
-    const log = document.getElementById('log-' + id);
-    if (log) log.scrollTop = log.scrollHeight;
-    // Fetch profiles immediately on open
-    fetch(`${API}/api/tasks/${id}/profiles`)
-      .then(r => r.json())
-      .then(data => { taskProfiles[id] = data.profiles || []; renderProfiles(id, taskProfiles[id]); })
-      .catch(() => {});
-    startProfilePoll(id);
-  } else {
-    // Stop polling for closed cards (but keep running ones)
-    const t = tasks[id];
-    if (t && t.status !== 'running' && t.status !== 'awaiting_otp') {
-      clearInterval(profilePolls[id]);
-      delete profilePolls[id];
-    }
-  }
+function buildProfItem(p, key, isOpen) {
+  const name = p.full_name || '—';
+  const ini  = name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+  const role = [p.current_title, p.current_company].filter(Boolean).join(' @ ');
+
+  // Experience
+  const exp = (p.experience||[]).slice(0,5).map(e => `
+    <div class="exp-item">
+      <div class="exp-title">${esc(e.title||'—')}</div>
+      <div class="exp-co">${esc(e.company||'')}${(e.start_date||e.end_date)?` · ${e.start_date||''}–${e.end_date||'Present'}`:''}${e.duration_text?' · '+esc(e.duration_text):''}</div>
+      ${e.description?`<div class="exp-desc">${esc(e.description.substring(0,180))}${e.description.length>180?'…':''}</div>`:''}
+    </div>`).join('') || '<div style="font-size:12px;color:var(--g400)">No data</div>';
+
+  // Skills
+  const skills = (p.skills||[]).slice(0,20).map(s=>`<span class="stag">${esc(typeof s==='string'?s:s.name||'')}</span>`).join('');
+  const skillsHtml = skills || '<div style="font-size:12px;color:var(--g400)">No data</div>';
+
+  // Education
+  const eduHtml = (p.education||[]).map(e=>`
+    <div class="edu-item">
+      <div class="edu-school">${esc(e.school||'—')}</div>
+      <div class="edu-deg">${esc([e.degree,e.field_of_study].filter(Boolean).join(' · '))}</div>
+      <div class="edu-yr">${esc([e.start_year,e.end_year].filter(Boolean).join(' – '))}</div>
+    </div>`).join('') || '<div style="font-size:12px;color:var(--g400)">No data</div>';
+
+  // Certs
+  const certHtml = (p.certifications||[]).map(c=>`<div class="cert-item">🏅 ${esc(typeof c==='string'?c:c.name||'')}${c.issuer?' · '+esc(c.issuer):''}</div>`).join('');
+
+  const about = p.about ? `<div class="about-box">${esc(p.about.substring(0,300))}${p.about.length>300?'…':''}</div>` : '';
+  const link  = p.linkedin_url ? `<div style="margin-top:10px"><a href="${esc(p.linkedin_url)}" target="_blank" style="font-size:11px;color:var(--blue);text-decoration:none">🔗 LinkedIn Profile</a></div>` : '';
+
+  return `
+<div class="pi ${isOpen?'open':''}" data-pid="${key}">
+  <div class="pi-head" onclick="this.parentElement.classList.toggle('open')">
+    <div class="pi-av">${ini}</div>
+    <div class="pi-info">
+      <div class="pi-name">${esc(name)}</div>
+      <div class="pi-role">${esc(role||'—')}</div>
+    </div>
+    <div class="pi-right">
+      <span class="pi-loc">${esc(p.location||'')}</span>
+      ${p.duration_s?`<span class="dur-tag">⏱ ${p.duration_s}s</span>`:''}
+      <span class="pi-arr">▼</span>
+    </div>
+  </div>
+  <div class="pi-detail">
+    ${about}
+    <div class="det-grid">
+      <div>
+        <div class="dl">Experience</div>
+        ${exp}
+      </div>
+      <div>
+        <div class="dl">Skills</div>
+        <div class="skills-wrap">${skillsHtml}</div>
+        <div class="dl" style="margin-top:14px">Education</div>
+        ${eduHtml}
+        ${certHtml?`<div class="dl" style="margin-top:14px">Certifications</div>${certHtml}`:''}
+        ${link}
+      </div>
+    </div>
+  </div>
+</div>`;
 }
 
-function updateSidebarStatus(list) {
-  const running = list.filter(t => t.status === 'running' || t.status === 'awaiting_otp').length;
-  const done    = list.filter(t => t.status === 'completed').length;
-  const pr = document.getElementById('pill-running');
-  const pd = document.getElementById('pill-done');
-  pr.classList.toggle('pill-hidden', running === 0);
-  pd.classList.toggle('pill-hidden', done === 0);
-  if (running) document.getElementById('pill-running-text').textContent = `${running} running`;
-  if (done)    document.getElementById('pill-done-text').textContent = `${done} completed`;
+// ── Dashboard ─────────────────────────────────────────────────────────────
+function renderDashboard() {
+  const tasks = Object.values(S.tasks);
+  const total  = tasks.reduce((s,t) => s + t.progress, 0);
+  const active = tasks.filter(t => t.status==='running'||t.status==='awaiting_otp').length;
+
+  let dsum = 0, dcnt = 0;
+  Object.values(S.profiles).forEach(arr => arr.forEach(p => { if(p.duration_s>0){dsum+=p.duration_s;dcnt++;} }));
+
+  document.getElementById('d-total').textContent = total;
+  document.getElementById('d-tasks').textContent = tasks.length;
+  document.getElementById('d-active').textContent = active;
+  document.getElementById('d-avg').textContent = dcnt ? (dsum/dcnt).toFixed(1)+'s' : '—';
+
+  const kwEl = document.getElementById('dash-kw');
+  kwEl.innerHTML = tasks.length ? tasks.map(t => {
+    const pct = Math.round(t.progress/Math.max(t.total,1)*100);
+    const col = t.status==='completed'?'var(--green)':t.status==='error'?'#dc2626':'var(--red)';
+    return `<div class="kw-row">
+      <div class="kw-name">${esc(t.keyword)}</div>
+      <div class="kw-bar"><div class="kw-fill" style="width:${pct}%;background:${col}"></div></div>
+      <div class="kw-pct">${pct}%</div>
+      <div class="kw-cnt">${t.progress}/${t.total}</div>
+    </div>`;
+  }).join('') : '<div class="empty"><div class="empty-icon">📭</div><div class="empty-title">No tasks yet</div></div>';
+
+  const all = [];
+  Object.entries(S.profiles).forEach(([tid, arr]) => {
+    const kw = S.tasks[tid]?.keyword || tid;
+    arr.forEach(p => all.push({p, kw}));
+  });
+  const actEl = document.getElementById('dash-act');
+  actEl.innerHTML = all.length ? all.slice(-20).reverse().map(({p,kw}) => `
+    <div class="act-item">
+      <div class="act-dot"></div>
+      <div class="act-text">${esc(p.full_name||'—')} <span style="color:var(--g500)">·</span> ${esc(p.current_title||'—')}</div>
+      <div class="act-kw">${esc(kw)}</div>
+      ${p.duration_s?`<div class="act-dur">⏱ ${p.duration_s}s</div>`:''}
+    </div>`).join('')
+    : '<div class="empty"><div class="empty-title">No profiles scraped yet</div></div>';
 }
 
-function checkNotifications(list) {
+// ── Header pill ───────────────────────────────────────────────────────────
+function updatePill(list) {
+  const n = list.filter(t=>t.status==='running'||t.status==='awaiting_otp').length;
+  const pill = document.getElementById('run-pill');
+  pill.classList.toggle('show', n>0);
+  document.getElementById('run-txt').textContent = n + ' running';
+}
+
+function checkNotifs(list) {
   list.forEach(t => {
-    const key = `${t.id}:${t.status}`;
-    if (!notifiedTasks.has(key)) {
-      if (t.status === 'completed') {
-        toast(`✅ "${t.keyword}" complete — ${t.progress} profiles`, 'success');
-        notifiedTasks.add(key);
-      } else if (t.status === 'error') {
-        toast(`❌ "${t.keyword}" failed`, 'error');
-        notifiedTasks.add(key);
-      } else if (t.status === 'awaiting_otp') {
-        toast(`🔐 "${t.keyword}" — LinkedIn requires OTP verification`, 'info');
-        notifiedTasks.add(key);
-      }
-    }
+    const k = t.id+':'+t.status;
+    if (S.notified.has(k)) return;
+    if (t.status==='completed') { toast(`✅ "${t.keyword}" complete — ${t.progress} profiles`, 'success'); S.notified.add(k); }
+    else if (t.status==='error') { toast(`❌ "${t.keyword}" failed`, 'error'); S.notified.add(k); }
+    else if (t.status==='awaiting_otp') { toast(`🔐 "${t.keyword}" — OTP required`, 'info'); S.notified.add(k); }
   });
 }
 
-// ── Poll task list ─────────────────────────────────────────────────────────
-function startPolling() {
-  if (pollInterval) return;
-  pollInterval = setInterval(async () => {
-    await refreshTasks();
-    const anyRunning = Object.values(tasks).some(t => t.status === 'running' || t.status === 'awaiting_otp');
-    if (!anyRunning) { clearInterval(pollInterval); pollInterval = null; }
-  }, 3000);
+// ── OTP ──────────────────────────────────────────────────────────────────
+async function submitOtp(tid) {
+  const v = document.getElementById('otp-'+tid)?.value.trim();
+  if (!v) { toast('Enter the OTP code', 'error'); return; }
+  const fd = new FormData(); fd.append('code', v);
+  const r = await fetch(`/api/tasks/${tid}/otp`, {method:'POST',body:fd});
+  r.ok ? toast('OTP submitted', 'success') : toast('OTP failed', 'error');
 }
 
-startPolling();
-
-// ── Match page ─────────────────────────────────────────────────────────────
-function populateTaskSelect() {
-  const sel       = document.getElementById('task-select');
-  const completed = Object.values(tasks).filter(t => t.status === 'completed');
+// ── Match tab ─────────────────────────────────────────────────────────────
+function populateMatchSelect() {
+  const sel  = document.getElementById('task-sel');
+  const done = Object.values(S.tasks).filter(t => t.status==='completed');
   sel.innerHTML = '<option value="">— Select a completed task —</option>' +
-    completed.map(t => `<option value="${t.id}">${escHtml(t.keyword)} (${t.progress} profiles · ${t.started_at})</option>`).join('');
-  if (window._pendingTaskId) {
-    sel.value = window._pendingTaskId;
-    window._pendingTaskId = null;
-    onTaskSelect();
-  }
+    done.map(t => `<option value="${t.id}">${esc(t.keyword)} (${t.progress} profiles · ${t.started_at})</option>`).join('');
+  if (window._pendingMid) { sel.value = window._pendingMid; window._pendingMid = null; onTaskSel(); }
 }
 
-function onTaskSelect() {
-  const tid = document.getElementById('task-select').value;
-  const t   = tasks[tid];
-  const sum    = document.getElementById('task-summary');
-  const jdSec  = document.getElementById('jd-section');
-  const runSec = document.getElementById('run-section');
-  document.getElementById('results-section').style.display = 'none';
-  if (t) {
-    sum.textContent   = `Task ${t.id} · ${t.progress} profiles scraped`;
-    sum.style.display = 'block';
-    jdSec.style.display  = 'block';
-    runSec.style.display = 'block';
-  } else {
-    sum.style.display = jdSec.style.display = runSec.style.display = 'none';
-  }
+function onTaskSel() {
+  const tid = document.getElementById('task-sel').value;
+  const t   = S.tasks[tid];
+  document.getElementById('task-sel-hint').textContent = t ? `${t.progress} profiles scraped` : '';
+  document.getElementById('jd-card').style.display = t?'block':'none';
+  document.getElementById('match-run-wrap').style.display = t?'block':'none';
+  document.getElementById('match-results').style.display = 'none';
 }
 
-function goToMatch(tid) {
-  window._pendingTaskId = tid;
-  document.querySelectorAll('.nav-item')[2].click();
+function goMatch(tid) { window._pendingMid = tid; document.querySelectorAll('.nav-btn')[2].click(); }
+
+function switchJdTab(n, btn) {
+  document.querySelectorAll('.tp').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('jd-'+n+'-tab').classList.add('active');
+  btn.classList.add('active');
 }
 
-// ── JD tabs ────────────────────────────────────────────────────────────────
-function switchTab(name) {
-  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', (i===0&&name==='upload')||(i===1&&name==='paste')));
-  document.getElementById('tab-upload').classList.toggle('active', name==='upload');
-  document.getElementById('tab-paste').classList.toggle('active',  name==='paste');
-}
-
-function onFileSelect(input) {
-  const file = input.files[0];
-  if (!file) return;
-  jdFileData = null;
-  const reader = new FileReader();
-  if (file.name.endsWith('.docx')) {
-    jdFileData = { file };
-    document.getElementById('file-preview').style.display = 'block';
-    document.getElementById('file-preview').textContent = `📄 ${file.name} (will be parsed server-side)`;
-  } else {
-    reader.onload = e => {
-      const text = e.target.result;
-      jdFileData = { file };
-      const preview = document.getElementById('file-preview');
-      preview.style.display = 'block';
-      preview.textContent = text.substring(0,400) + (text.length>400?'\n…':'');
-    };
-    reader.readAsText(file);
-  }
+function onFileSelect(inp) {
+  const f = inp.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = e => {
+    const pre = document.getElementById('file-preview');
+    pre.style.display='block';
+    pre.textContent = f.name.endsWith('.docx') ? `📄 ${f.name} (parsed server-side)` : e.target.result.substring(0,300);
+  };
+  r.readAsText(f);
 }
 
 function handleDrop(e) {
   e.preventDefault();
   document.getElementById('upload-zone').classList.remove('drag');
-  const file = e.dataTransfer.files[0];
-  if (file) {
-    const dt = new DataTransfer(); dt.items.add(file);
-    const input = document.getElementById('jd-file');
-    input.files = dt.files;
-    onFileSelect(input);
-  }
+  const f = e.dataTransfer.files[0];
+  if (f) { const dt=new DataTransfer();dt.items.add(f);const i=document.getElementById('jd-file');i.files=dt.files;onFileSelect(i); }
 }
 
-// ── Run match ──────────────────────────────────────────────────────────────
 async function runMatch() {
-  const tid        = document.getElementById('task-select').value;
-  if (!tid) { toast('Select a task first', 'error'); return; }
-
-  const pastedText = document.getElementById('jd-paste').value.trim();
-  const fileInput  = document.getElementById('jd-file');
-  const activeTab  = document.getElementById('tab-upload').classList.contains('active') ? 'upload' : 'paste';
-
-  if (activeTab==='paste' && !pastedText) { toast('Paste some JD text first', 'error'); return; }
-  if (activeTab==='upload' && !fileInput.files.length) { toast('Upload a JD file first', 'error'); return; }
-
-  const btn = event.currentTarget;
-  btn.disabled = true; btn.textContent = 'Running…';
-
+  const tid = document.getElementById('task-sel').value;
+  if (!tid) { toast('Select a task first','error'); return; }
+  const pTab = document.getElementById('jd-paste-tab').classList.contains('active');
+  const txt  = document.getElementById('jd-paste').value.trim();
+  const finp = document.getElementById('jd-file');
+  if (pTab && !txt) { toast('Paste some JD text first','error'); return; }
+  if (!pTab && !finp.files.length) { toast('Upload a JD file first','error'); return; }
+  const btn = event.currentTarget; btn.disabled=true; btn.textContent='Running…';
   const fd = new FormData();
-  if (activeTab==='paste') fd.append('jd_text', pastedText);
-  else fd.append('jd_file', fileInput.files[0]);
-
+  if (pTab) fd.append('jd_text', txt); else fd.append('jd_file', finp.files[0]);
   try {
-    const res  = await fetch(`${API}/api/tasks/${tid}/match`, { method: 'POST', body: fd });
-    if (!res.ok) { const err = await res.json(); throw new Error(err.detail||res.statusText); }
-    const data = await res.json();
-    lastMatchResults = data;
-    renderResults(data);
-    toast(`Matching complete — ${data.results.length} candidates shortlisted`, 'success');
-  } catch(e) {
-    toast('Error: ' + e.message, 'error');
-  }
-  btn.disabled = false; btn.textContent = '⚡ Run Credibility Filter + Matching';
+    const res = await fetch(`/api/tasks/${tid}/match`,{method:'POST',body:fd});
+    if (!res.ok){const e=await res.json();throw new Error(e.detail||res.statusText);}
+    const d = await res.json();
+    S.lastMatch = d; renderMatchResults(d);
+    toast(`Matching complete — ${d.results.length} candidates`, 'success');
+  } catch(e) { toast('Error: '+e.message,'error'); }
+  btn.disabled=false; btn.textContent='⚡ Run Credibility Filter + Matching';
 }
 
-function renderResults(data) {
-  const sec = document.getElementById('results-section');
-  sec.style.display = 'block';
-  const s = data.stats;
-  document.getElementById('results-stats').innerHTML = `
-    <div class="stat-box"><div class="stat-label">Total profiles</div><div class="stat-value">${s.total}</div></div>
-    <div class="stat-box"><div class="stat-label">Passed credibility</div><div class="stat-value">${s.passed_credibility}</div></div>
-    <div class="stat-box"><div class="stat-label">Final shortlist</div><div class="stat-value">${s.shortlist}</div></div>
-  `;
-  if (!data.results.length) {
-    document.getElementById('results-list').innerHTML = `<div class="empty"><div class="icon">🔍</div><p>No candidates matched</p></div>`;
-    return;
-  }
-  document.getElementById('results-list').innerHTML = data.results.map(r => {
-    const rankClass  = r.rank===1?'gold':r.rank===2?'silver':r.rank===3?'bronze':'';
-    const skillTags  = r.skills_matched.map(s=>`<span class="tag tag-green">✓ ${escHtml(s)}</span>`).join('');
-    const gapTags    = r.skill_gaps.map(s=>`<span class="tag tag-red">✗ ${escHtml(s)}</span>`).join('');
-    const cred       = r.credibility_verdict;
-    const credBadge  = `<span class="cred-badge cred-${cred}">● ${cred} ${r.credibility_score}/100</span>`;
-    const scoreColor = r.score>=70?'#16a34a':r.score>=50?'#d97706':'#dc2626';
-    return `
-    <div class="result-row">
+function renderMatchResults(d) {
+  document.getElementById('match-results').style.display='block';
+  const s = d.stats;
+  document.getElementById('match-stats').innerHTML=`
+    <div class="stat-c"><div class="stat-lbl">Total</div><div class="stat-val">${s.total}</div></div>
+    <div class="stat-c"><div class="stat-lbl">Passed Credibility</div><div class="stat-val">${s.passed_credibility}</div></div>
+    <div class="stat-c"><div class="stat-lbl">Shortlist</div><div class="stat-val">${s.shortlist}</div></div>`;
+  document.getElementById('match-list').innerHTML = d.results.length ? d.results.map(r=>{
+    const rc = r.rank===1?'gold':r.rank===2?'silver':r.rank===3?'bronze':'';
+    const sc = r.score>=70?'var(--green)':r.score>=50?'var(--yellow)':'#dc2626';
+    const st = (r.skills_matched||[]).map(s=>`<span class="rtag rtag-g">✓ ${esc(s)}</span>`).join('');
+    const gt = (r.skill_gaps||[]).map(s=>`<span class="rtag rtag-r">✗ ${esc(s)}</span>`).join('');
+    return `<div class="result-card">
       <div class="result-top">
-        <div class="result-rank ${rankClass}">#${r.rank}</div>
-        <div>
-          <div class="result-name">${escHtml(r.name)}</div>
-          <div class="result-meta">${credBadge}</div>
+        <div class="result-rank ${rc}">#${r.rank}</div>
+        <div><div class="result-name">${esc(r.name)}</div>
+          <div class="result-meta"><span class="cred-pill cred-${r.credibility_verdict}">● ${r.credibility_verdict} ${r.credibility_score}/100</span></div>
         </div>
-        <div class="result-score">
-          <div class="score-big" style="color:${scoreColor}">${r.score}</div>
-          <div class="score-sub">/ 100</div>
-        </div>
+        <div><div class="score-big" style="color:${sc}">${r.score}</div><div class="score-sub">/ 100</div></div>
       </div>
-      <div class="result-detail">
-        ${skillTags?`<div style="margin-bottom:4px">${skillTags}</div>`:''}
-        ${gapTags?`<div>${gapTags}</div>`:''}
-        ${r.narrative?`<div style="margin-top:8px;font-size:13px;color:var(--gray-600)">${escHtml(r.narrative)}</div>`:''}
-      </div>
+      <div class="result-tags">${st}${gt}</div>
+      ${r.narrative?`<div style="padding:0 14px 10px;font-size:12px;color:var(--g600)">${esc(r.narrative)}</div>`:''}
     </div>`;
-  }).join('');
+  }).join('') : '<div class="empty"><div class="empty-icon">🔍</div><div class="empty-title">No candidates matched</div></div>';
 }
 
 function downloadCSV() {
-  if (!lastMatchResults) return;
-  const rows = [['rank','name','score','credibility','credibility_score','skills_matched','gaps']];
-  lastMatchResults.results.forEach(r => rows.push([
-    r.rank, r.name, r.score, r.credibility_verdict, r.credibility_score,
-    r.skills_matched.join('; '), r.skill_gaps.join('; ')
-  ]));
-  const csv = rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
-  Object.assign(document.createElement('a'),{
-    href:'data:text/csv;charset=utf-8,'+encodeURIComponent(csv), download:'match_results.csv'
-  }).click();
+  if (!S.lastMatch) return;
+  const rows=[['rank','name','score','credibility','cred_score','skills','gaps']];
+  S.lastMatch.results.forEach(r=>rows.push([r.rank,r.name,r.score,r.credibility_verdict,r.credibility_score,(r.skills_matched||[]).join('; '),(r.skill_gaps||[]).join('; ')]));
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  Object.assign(document.createElement('a'),{href:'data:text/csv;charset=utf-8,'+encodeURIComponent(csv),download:'results.csv'}).click();
 }
 
-// ── Toast ──────────────────────────────────────────────────────────────────
+// ── Helpers ───────────────────────────────────────────────────────────────
 function toast(msg, type='info') {
-  const icons = { success:'✅', error:'❌', info:'ℹ️' };
-  const el = document.createElement('div');
-  el.className = `toast ${type}`;
-  el.innerHTML = `<span>${icons[type]||'ℹ️'}</span><span>${escHtml(msg)}</span>`;
+  const icons={success:'✅',error:'❌',info:'ℹ️'};
+  const el=document.createElement('div');
+  el.className=`toast ${type}`;
+  el.innerHTML=`<span>${icons[type]||'ℹ️'}</span><span>${esc(msg)}</span>`;
   document.getElementById('toasts').appendChild(el);
-  setTimeout(() => el.remove(), 4500);
+  setTimeout(()=>el.remove(), 4500);
 }
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 
-function escHtml(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-}
-
-window.navigate = function(page) {
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-  document.getElementById('page-' + page).classList.add('active');
-  event.currentTarget.classList.add('active');
-  if (page==='monitor') { refreshTasks(); startPolling(); }
-  if (page==='match') populateTaskSelect();
-};
+// ── Boot ──────────────────────────────────────────────────────────────────
+refreshTasks();
+startMainPoll();
 </script>
 </body>
 </html>

@@ -16,6 +16,7 @@ import json
 import math
 import os
 import random
+import time
 from datetime import datetime
 from typing import Optional, Callable, Awaitable
 from loguru import logger
@@ -188,11 +189,14 @@ class LinkedInScraper:
                     await scroll_page_human(page, "down", random.randint(600, 1200))
                     await think_pause(page, 3.0, 5.0)
 
+                    t0 = time.monotonic()
                     profile = await self.extractor.extract_profile(page, url, already_navigated=True)
 
                     # Simulate human interactions — reduces detection risk so we can
                     # use shorter inter-profile delays
                     await self._simulate_profile_interactions(page, url)
+                    elapsed = round(time.monotonic() - t0, 1)
+                    logger.info(f"Extraction and simulation: {elapsed}s — {profile.full_name if profile else 'N/A'}")
 
                     if profile:
                         profiles.append(profile)
@@ -201,7 +205,7 @@ class LinkedInScraper:
                         planner.record_profile_view()
 
                         if self.on_profile_scraped:
-                            await self.on_profile_scraped(profile)
+                            await self.on_profile_scraped(profile, elapsed)
                     else:
                         self.status.record_attempt(False)
 
