@@ -166,7 +166,7 @@ class LinkedInScraper:
             if "linkedin.com/login" not in page.url and "search" not in page.url:
                 # After credential login we land on feed — navigate to search
                 await page.goto(search_url, wait_until="load", timeout=40000)
-            await asyncio.sleep(3)  # wait for React to render search cards
+            await asyncio.sleep(random.uniform(10,15))  # DEBUG: 60s to inspect DOM manually
             logger.info(f"Search page loaded: {page.url}")
 
             # Extra wait + scroll to trigger lazy-load of result cards
@@ -410,7 +410,7 @@ class LinkedInScraper:
             )
             if page_num > 1:
                 await page.goto(page_url, wait_until="load", timeout=40000)
-                await asyncio.sleep(random.uniform(3, 6))
+                await asyncio.sleep(random.uniform(10,15))  # debug: 60s wait for React render
 
             # Scroll to trigger lazy-load of result cards
             for i in range(1, 3):
@@ -419,18 +419,47 @@ class LinkedInScraper:
                 await scroll_page_human(page, "down", 1500)
                 await asyncio.sleep(delay)
 
-            links = await page.query_selector_all('a[href*="/in/"]')
+            # --- DEBUG: log all hrefs on page to see what LinkedIn is serving ---
+            all_hrefs = await page.evaluate(
+                "() => Array.from(document.querySelectorAll('a[href]')).map(a=>a.href).slice(0,60)"
+            )
+            logger.debug(f"[DEBUG] All hrefs on page ({len(all_hrefs)}): {all_hrefs}")
+
             page_urls = []
-            for link in links:
-                href = await link.get_attribute("href")
-                if not href or "/in/" not in href:
-                    continue
-                if href.startswith("/"):
-                    href = "https://www.linkedin.com" + href
-                clean_url = href.split("?")[0]
+
+            # Strategy 1: direct /in/ links (classic LinkedIn DOM)
+            direct_links = await page.evaluate("""
+                () => Array.from(document.querySelectorAll('a[href]'))
+                    .map(a => a.href)
+                    .filter(h => /linkedin\\.com\\/in\\/[^?#/]+/.test(h))
+            """)
+            for href in direct_links:
+                clean_url = href.split("?")[0].rstrip("/") + "/"
                 if clean_url not in urls:
                     urls.append(clean_url)
                     page_urls.append(clean_url)
+
+            # Strategy 2: extract member URNs from componentkey attributes.
+            # New LinkedIn DOM wraps cards in <a> pointing to search URLs but
+            # embeds the profile ID in componentkey="SearchResultssnippet_ACo..."
+            if not page_urls:
+                member_ids = await page.evaluate("""
+                    () => {
+                        const ids = [];
+                        document.querySelectorAll('[componentkey]').forEach(el => {
+                            const ck = el.getAttribute('componentkey') || '';
+                            const m = ck.match(/SearchResultssnippet_(ACo[A-Za-z0-9+/=_-]+)/);
+                            if (m) ids.push(m[1]);
+                        });
+                        return [...new Set(ids)];
+                    }
+                """)
+                logger.debug(f"[DEBUG] componentkey member IDs found: {member_ids}")
+                for mid in member_ids:
+                    profile_url = f"https://www.linkedin.com/in/{mid}/"
+                    if profile_url not in urls:
+                        urls.append(profile_url)
+                        page_urls.append(profile_url)
 
             logger.info(f"Page {page_num}: found {len(page_urls)} new profile URLs (total {len(urls)})")
 
