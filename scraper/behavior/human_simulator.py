@@ -174,7 +174,7 @@ class SessionPlanner:
         self.max_profiles_per_session = max_profiles_per_session
         self._profiles_this_session = 0
         self._session_start = time.time()
-        self._break_interval = random.uniform(1800, 3600)  # 30-60 min
+        self._break_interval = random.uniform(1800, 2700)  # 30-45 min
         self._last_break = time.time()
 
     def should_take_break(self) -> bool:
@@ -192,7 +192,7 @@ class SessionPlanner:
         break_minutes = random.uniform(25, 75)
         logger.info(f"Taking {break_minutes:.0f} minute break ({reason})...")
         self._last_break = time.time()
-        self._break_interval = random.uniform(1800, 3600)
+        self._break_interval = random.uniform(1800, 2700)  # 30-45 min
         self._profiles_this_session = 0
         await asyncio.sleep(break_minutes * 60)
 

@@ -178,7 +178,9 @@ class LinkedInScraper:
             for url in profile_urls[:self.max_profiles]:
                 if planner.should_end_session():
                     await planner.take_break("session_limit_reached")
-                    planner = SessionPlanner(max_profiles_per_session=30)
+                    planner = SessionPlanner(max_profiles_per_session=15)
+                elif planner.should_take_break():
+                    await planner.take_break("scheduled_interval")
 
                 # Check proxy rotation
                 self.proxy_manager.record_view()
