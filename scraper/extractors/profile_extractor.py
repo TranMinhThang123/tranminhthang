@@ -127,7 +127,7 @@ class ProfileExtractor:
             # Use real mouse-wheel events so IntersectionObserver fires correctly.
             logger.debug("Scrolling profile page to trigger lazy-load of all sections...")
             for i in range(1, 7):
-                delay = random.uniform(4, 6)
+                delay = random.uniform(14, 26)
                 logger.debug(f"Profile scroll {i}/6 — waiting {delay:.1f}s")
                 await scroll_page_human(page, "down", 3000)
                 await asyncio.sleep(delay)
@@ -159,27 +159,27 @@ class ProfileExtractor:
             # Navigate to detail pages in sequence — no return to profile needed.
             if exp_href:
                 logger.info(f"Experience: navigating to {exp_href}")
-                await asyncio.sleep(random.uniform(7, 10))
+                await asyncio.sleep(random.uniform(17, 30))
                 await page.goto(exp_href, wait_until="domcontentloaded", timeout=20000)
-                await asyncio.sleep(random.uniform(2, 4))
+                await asyncio.sleep(random.uniform(12, 24))
                 await self._scroll_detail_page(page, label="Experience detail")
                 experience = await self._parse_experience_playwright(page)
                 logger.info(f"Experience: extracted {len(experience)} items")
 
             if skill_href:
                 logger.info(f"Skills: navigating to {skill_href}")
-                await asyncio.sleep(random.uniform(7, 10))
+                await asyncio.sleep(random.uniform(17, 30))
                 await page.goto(skill_href, wait_until="domcontentloaded", timeout=20000)
-                await asyncio.sleep(random.uniform(2, 4))
+                await asyncio.sleep(random.uniform(12, 24))
                 await self._scroll_detail_page(page, label="Skills detail")
                 skills = await self._parse_skills_playwright(page)
                 logger.info(f"Skills: extracted {len(skills)} items")
 
             if edu_href:
                 logger.info(f"Education: navigating to {edu_href}")
-                await asyncio.sleep(random.uniform(7, 10))
+                await asyncio.sleep(random.uniform(17, 30))
                 await page.goto(edu_href, wait_until="domcontentloaded", timeout=20000)
-                await asyncio.sleep(random.uniform(2, 4))
+                await asyncio.sleep(random.uniform(12, 24))
                 await self._scroll_detail_page(page, label="Education detail")
                 education = await self._parse_education_playwright(page)
                 logger.info(f"Education: extracted {len(education)} items")
@@ -189,9 +189,9 @@ class ProfileExtractor:
             any_detail_navigated = exp_href or skill_href or edu_href
             if any_detail_navigated:
                 logger.debug("Returning to profile page after detail extractions")
-                await asyncio.sleep(random.uniform(3, 5))
+                await asyncio.sleep(random.uniform(13, 25))
                 await page.goto(profile_url, wait_until="domcontentloaded", timeout=20000)
-                await asyncio.sleep(random.uniform(1, 2))
+                await asyncio.sleep(random.uniform(11, 22))
 
             return self._parse_html(profile_html, profile_url,
                                     name_override=name, title_override=title,
@@ -216,7 +216,7 @@ class ProfileExtractor:
     async def _scroll_detail_page(self, page: Page, label: str = "detail"):
         """Scroll a detail page to trigger lazy-loading of all list items."""
         for i in range(1, 4):
-            delay = random.uniform(2, 3)
+            delay = random.uniform(12, 23)
             logger.debug(f"{label} scroll {i}/3 — waiting {delay:.1f}s")
             await scroll_page_human(page, "down", 2000)
             await asyncio.sleep(delay)

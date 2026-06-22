@@ -206,11 +206,11 @@ class SessionPlanner:
         spends 10–30s doing real on-page actions, making the session look
         human without needing 3-min idle waits.
         """
-        delay = random.uniform(20, 45) + random.gauss(0, 8)
-        delay = max(20, delay)  # hard floor: 20s
+        delay = random.uniform(30, 65) + random.gauss(0, 8)
+        delay = max(30, delay)  # hard floor: 30s
         # 15% chance of longer distracted pause (1–3 min)
         if random.random() < 0.15:
-            delay += random.uniform(60, 180)
+            delay += random.uniform(70, 200)
         logger.debug(f"Inter-profile delay: {delay:.0f}s ({delay/60:.1f} min)")
         await asyncio.sleep(delay)
 
