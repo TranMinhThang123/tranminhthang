@@ -12,12 +12,10 @@ Coordinates all layers:
 
 from __future__ import annotations
 import asyncio
-import json
 import math
 import os
 import random
 import time
-from datetime import datetime
 from typing import Optional, Callable, Awaitable
 from loguru import logger
 
@@ -117,24 +115,17 @@ class LinkedInScraper:
         return results
 
     def _save_profiles(self, keyword: str, profiles: list) -> None:
-        project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-        output_dir = os.path.join(project_root, "output")
-        os.makedirs(output_dir, exist_ok=True)
-
-        slug = keyword.lower().replace(" ", "_")
-        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-        path = os.path.join(output_dir, f"profiles_{slug}_{ts}.json")
-
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump([p.dict() for p in profiles], f, ensure_ascii=False, indent=2, default=str)
-
-        logger.info(f"Saved {len(profiles)} profiles → {path}")
+        # server.py already writes task_{tid}.json via _streaming_write on every profile.
+        # No separate file needed here.
+        logger.info(f"Keyword '{keyword}' complete — {len(profiles)} profiles (persisted by server)")
 
     async def _scrape_keyword(self, keyword: str) -> SearchResult:
         if self.mock_mode:
             return await self._mock_scrape_keyword(keyword)
 
-        planner = SessionPlanner(max_profiles_per_session=30)
+        planner = SessionPlanner(
+            max_profiles_per_session=int(os.getenv("MAX_PROFILES_PER_SESSION", 30))
+        )
         profiles: list[LinkedInProfile] = []
 
         # Each LinkedIn account gets its own persistent browser profile.
@@ -166,7 +157,7 @@ class LinkedInScraper:
             if "linkedin.com/login" not in page.url and "search" not in page.url:
                 # After credential login we land on feed — navigate to search
                 await page.goto(search_url, wait_until="load", timeout=40000)
-            await asyncio.sleep(random.uniform(20, 35))  # DEBUG: 60s to inspect DOM manually
+            await asyncio.sleep(random.uniform(20, 35))
             logger.info(f"Search page loaded: {page.url}")
 
             # Extra wait + scroll to trigger lazy-load of result cards
@@ -412,7 +403,7 @@ class LinkedInScraper:
             )
             if page_num > 1:
                 await page.goto(page_url, wait_until="load", timeout=40000)
-                await asyncio.sleep(random.uniform(20, 35))  # debug: 60s wait for React render
+                await asyncio.sleep(random.uniform(20, 35))
 
             # Scroll to trigger lazy-load of result cards
             for i in range(1, 3):
@@ -420,12 +411,6 @@ class LinkedInScraper:
                 logger.debug(f"Search page scroll {i}/2 — waiting {delay:.1f}s")
                 await scroll_page_human(page, "down", 1500)
                 await asyncio.sleep(delay)
-
-            # --- DEBUG: log all hrefs on page to see what LinkedIn is serving ---
-            all_hrefs = await page.evaluate(
-                "() => Array.from(document.querySelectorAll('a[href]')).map(a=>a.href).slice(0,60)"
-            )
-            logger.debug(f"[DEBUG] All hrefs on page ({len(all_hrefs)}): {all_hrefs}")
 
             page_urls = []
 
@@ -456,7 +441,7 @@ class LinkedInScraper:
                         return [...new Set(ids)];
                     }
                 """)
-                logger.debug(f"[DEBUG] componentkey member IDs found: {member_ids}")
+                logger.debug(f"componentkey member IDs found: {member_ids}")
                 for mid in member_ids:
                     profile_url = f"https://www.linkedin.com/in/{mid}/"
                     if profile_url not in urls:

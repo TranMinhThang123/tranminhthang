@@ -20,9 +20,9 @@ load_dotenv()
 import asyncio
 import glob
 import json
-import math
 import tempfile
 import threading
+import time
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -40,6 +40,9 @@ from loguru import logger
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    global _ACCOUNTS
+    _ACCOUNTS = _load_accounts()
+    logger.info(f"Account pool ready: {len(_ACCOUNTS)} account(s)")
     _load_tasks_from_disk()
     yield
 
@@ -54,9 +57,56 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 _TASKS: dict[str, dict] = {}
 _LOCK = threading.Lock()
 
-# Ensures only one Chrome instance runs at a time (SingletonLock prevention).
-# Tasks queue up and run sequentially — second task waits for first to finish.
-_SCRAPER_LOCK = threading.Lock()
+# ── Account pool ──────────────────────────────────────────────────────────────
+# Each entry: {index, email, password, proxy, chrome_profile, lock}
+# Tasks acquire a free account lock before opening Chrome; up to N tasks
+# can run in parallel (one per account). Extra tasks queue and wait.
+_ACCOUNTS: list[dict] = []
+
+
+def _load_accounts() -> list[dict]:
+    """Load LinkedIn accounts from .env. Supports LINKEDIN_EMAIL_1/_2/... format."""
+    accounts = []
+    i = 1
+    while True:
+        email = os.getenv(f"LINKEDIN_EMAIL_{i}")
+        if not email:
+            break
+        host = os.getenv(f"PROXY_HOST_{i}", "")
+        port = os.getenv(f"PROXY_PORT_{i}", "")
+        user = os.getenv(f"PROXY_USERNAME_{i}", "")
+        pwd  = os.getenv(f"PROXY_PASSWORD_{i}", "")
+        proxy_url = f"http://{user}:{pwd}@{host}:{port}" if host and port else ""
+        accounts.append({
+            "index": i,
+            "email": email,
+            "password": os.getenv(f"LINKEDIN_PASSWORD_{i}", ""),
+            "proxy": proxy_url,
+            "chrome_profile": os.getenv(f"CHROME_PROFILE_DIR_{i}", ""),
+            "lock": threading.Lock(),
+        })
+        i += 1
+
+    # Fallback: single-account format (LINKEDIN_EMAIL without suffix)
+    if not accounts:
+        email = os.getenv("LINKEDIN_EMAIL", "")
+        host  = os.getenv("PROXY_HOST", "")
+        port  = os.getenv("PROXY_PORT", "")
+        user  = os.getenv("PROXY_USERNAME", "")
+        pwd   = os.getenv("PROXY_PASSWORD", "")
+        proxy_url = (
+            f"http://{user}:{pwd}@{host}:{port}" if host and port
+            else os.getenv("LINKEDIN_PROXY", "")
+        )
+        accounts.append({
+            "index": 1,
+            "email": email,
+            "password": os.getenv("LINKEDIN_PASSWORD", ""),
+            "proxy": proxy_url,
+            "chrome_profile": os.getenv("CHROME_PROFILE_DIR", ""),
+            "lock": threading.Lock(),
+        })
+    return accounts
 
 # ── Loguru → UI log bridge ────────────────────────────────────────────────────
 # Each scrape thread sets _thread_local.task_id so the sink knows which task
@@ -145,32 +195,46 @@ def _load_tasks_from_disk():
 # ── Background scraper thread ─────────────────────────────────────────────────
 
 def _scrape_thread(tid: str, keyword: str, count: int):
-    # Register this thread so the loguru sink routes records to this task's log store
     _thread_local.task_id = tid
 
-    # If another task is already using the browser, queue up and wait
-    acquired_immediately = _SCRAPER_LOCK.acquire(blocking=False)
-    if not acquired_immediately:
-        logger.info("Queued — waiting for current scraper to finish...")
-        _SCRAPER_LOCK.acquire()
+    if not _ACCOUNTS:
+        _task_update(tid, status="error", error="No LinkedIn accounts configured in .env",
+                     finished_at=datetime.now().strftime("%H:%M:%S"))
+        logger.error("No accounts in pool — check .env for LINKEDIN_EMAIL_1 / LINKEDIN_EMAIL")
+        _meta_write(tid)
+        return
+
+    # Poll until a free account slot is available
+    account = None
+    logged_wait = False
+    while account is None:
+        for acc in _ACCOUNTS:
+            if acc["lock"].acquire(blocking=False):
+                account = acc
+                break
+        if account is None:
+            if not logged_wait:
+                logger.info("All accounts busy — queued, waiting for a free slot...")
+                logged_wait = True
+            time.sleep(5)
 
     try:
-        _task_update(tid, status="running")
-        logger.info(f"Browser slot acquired — starting '{keyword}'")
-        _run_scrape(tid, keyword, count)
+        acc_label = f"Acc #{account['index']} · {account['email']}"
+        _task_update(tid, status="running", account=acc_label)
+        logger.info(f"[{acc_label}] Starting '{keyword}'")
+        _run_scrape(tid, keyword, count, account)
     finally:
-        _SCRAPER_LOCK.release()
+        account["lock"].release()
 
 
-def _run_scrape(tid: str, keyword: str, count: int):
+def _run_scrape(tid: str, keyword: str, count: int, account: dict):
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
 
-    # Read credentials from .env — never from UI form
-    email    = os.getenv("LINKEDIN_EMAIL", "")
-    password = os.getenv("LINKEDIN_PASSWORD", "")
-    proxy    = os.getenv("LINKEDIN_PROXY", "")
-    chrome_profile = os.getenv("CHROME_PROFILE_DIR", "")
+    email          = account["email"]
+    password       = account["password"]
+    proxy          = account["proxy"]
+    chrome_profile = account["chrome_profile"]
 
     profiles_so_far: list[dict] = []
 
@@ -252,14 +316,13 @@ async def create_task(
         raise HTTPException(400, "count must be at least 1")
 
     tid = uuid.uuid4().hex[:8]
-    # Start as "queued" — thread will update to "running" once it acquires _SCRAPER_LOCK
-    queued = _SCRAPER_LOCK.locked()
     with _LOCK:
         _TASKS[tid] = {
             "id": tid,
             "keyword": keyword.strip(),
             "count": count,
-            "status": "queued" if queued else "running",
+            "status": "queued",   # thread updates to "running" once it acquires an account
+            "account": None,      # filled in by thread: "Acc #1 · email@..."
             "progress": 0,
             "total": count,
             "logs": [],
@@ -295,12 +358,14 @@ async def submit_otp(tid: str, code: str = Form(...)):
 
 @app.get("/api/tasks")
 async def list_tasks():
-    """Lightweight list — excludes profiles payload to keep polling fast."""
+    """Lightweight list — excludes profiles payload, truncates logs to keep polling fast."""
     with _LOCK:
-        return [
-            {k: v for k, v in t.items() if k != "profiles"}
-            for t in _TASKS.values()
-        ]
+        rows = []
+        for t in _TASKS.values():
+            row = {k: v for k, v in t.items() if k not in ("profiles", "otp_code")}
+            row["logs"] = t.get("logs", [])[-80:]  # last 80 lines only
+            rows.append(row)
+    return rows
 
 
 @app.get("/api/tasks/{tid}")
@@ -426,10 +491,12 @@ async def download_profiles(tid: str):
         task = _TASKS.get(tid)
     if not task:
         raise HTTPException(404, "Task not found")
+    from starlette.background import BackgroundTask
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False, mode="w") as f:
         json.dump(task.get("profiles", []), f, ensure_ascii=False, indent=2, default=str)
         tmp_path = f.name
-    return FileResponse(tmp_path, filename=f"profiles_{tid}.json", media_type="application/json")
+    return FileResponse(tmp_path, filename=f"profiles_{tid}.json", media_type="application/json",
+                        background=BackgroundTask(os.unlink, tmp_path))
 
 
 # ── Serve frontend ────────────────────────────────────────────────────────────

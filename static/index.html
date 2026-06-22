@@ -488,6 +488,7 @@ function buildCard(t,logsOpen,profOpen) {
   <div class="tc-head">
     <div class="tc-dot dot-${t.status}"></div>
     <div class="tc-kw">${esc(t.keyword)}</div>
+    ${t.account?`<span style="font-size:10px;color:var(--text3);background:var(--bg3);padding:2px 8px;border-radius:var(--rpill);border:1px solid var(--border)">👤 ${esc(t.account)}</span>`:''}
     <div class="tc-pct">${t.progress}/${t.total} · ${pct}%</div>
     <div class="tc-time">${t.started_at||''}</div>
   </div>
@@ -607,7 +608,7 @@ function renderDashboard() {
   const total=tasks.reduce((s,t)=>s+t.progress,0);
   const active=tasks.filter(t=>t.status==='running'||t.status==='awaiting_otp').length;
   let dsum=0,dcnt=0;
-  Object.values(S.profiles).forEach(arr=>arr.forEach(p=>{if(p.duration_s>0){dsum+=p.duration_s;dcnt++;}}));
+  Object.values(S.profiles).forEach(arr=>{if(!arr)return;arr.forEach(p=>{if(p.duration_s>0){dsum+=p.duration_s;dcnt++;}});});
   document.getElementById('d-total').textContent=total;
   document.getElementById('d-tasks').textContent=tasks.length;
   document.getElementById('d-active').textContent=active;
@@ -624,7 +625,7 @@ function renderDashboard() {
     </div>`;
   }).join(''):'<div class="empty"><div class="empty-icon">📭</div><div class="empty-title">No tasks yet</div></div>';
   const all=[];
-  Object.entries(S.profiles).forEach(([tid,arr])=>{const kw=S.tasks[tid]?.keyword||tid;arr.forEach(p=>all.push({p,kw}));});
+  Object.entries(S.profiles).forEach(([tid,arr])=>{if(!arr)return;const kw=S.tasks[tid]?.keyword||tid;arr.forEach(p=>all.push({p,kw}));});
   const actEl=document.getElementById('dash-act');
   actEl.innerHTML=all.length?all.slice(-20).reverse().map(({p,kw})=>`
     <div class="act-item">
