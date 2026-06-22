@@ -18,11 +18,13 @@ from dotenv import load_dotenv
 load_dotenv()
 
 import asyncio
+import glob
 import json
 import math
 import tempfile
 import threading
 import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
@@ -35,7 +37,14 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from loguru import logger
 
-app = FastAPI(title="Techcombank Recruitment AI API")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    _load_tasks_from_disk()
+    yield
+
+
+app = FastAPI(title="Techcombank Recruitment AI API", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 OUTPUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output")
@@ -85,6 +94,52 @@ def _streaming_write(tid: str, profiles: list):
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(profiles, f, ensure_ascii=False, indent=2, default=str)
     os.replace(tmp, path)
+
+
+def _meta_write(tid: str):
+    """Persist task metadata to disk so it can be restored after server restart."""
+    with _LOCK:
+        task = _TASKS.get(tid)
+    if not task:
+        return
+    path = os.path.join(OUTPUT_DIR, f"task_{tid}_meta.json")
+    meta = {k: v for k, v in task.items() if k not in ("profiles", "logs", "otp_code")}
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(meta, f, ensure_ascii=False, indent=2, default=str)
+    os.replace(tmp, path)
+
+
+def _load_tasks_from_disk():
+    """Restore completed tasks from output dir on server startup."""
+    for meta_path in sorted(glob.glob(os.path.join(OUTPUT_DIR, "task_*_meta.json"))):
+        try:
+            with open(meta_path, encoding="utf-8") as f:
+                meta = json.load(f)
+            tid = meta.get("id")
+            if not tid or tid in _TASKS:
+                continue
+
+            profiles_path = os.path.join(OUTPUT_DIR, f"task_{tid}.json")
+            profiles = []
+            if os.path.exists(profiles_path):
+                with open(profiles_path, encoding="utf-8") as f:
+                    profiles = json.load(f)
+
+            # Tasks that were mid-run when the server crashed → mark as error
+            if meta.get("status") in ("running", "queued", "awaiting_otp"):
+                meta["status"] = "error"
+                meta["error"] = "Server restarted while task was running"
+                meta.setdefault("finished_at", "—")
+
+            meta["profiles"] = profiles
+            meta["progress"] = len(profiles)
+            meta["logs"] = [f"[restored] Loaded {len(profiles)} profiles from disk"]
+            meta["otp_code"] = None
+            _TASKS[tid] = meta
+            logger.info(f"Restored task {tid} ({meta.get('keyword')}) — {len(profiles)} profiles")
+        except Exception as e:
+            logger.warning(f"Failed to restore task from {meta_path}: {e}")
 
 
 # ── Background scraper thread ─────────────────────────────────────────────────
@@ -173,10 +228,12 @@ def _run_scrape(tid: str, keyword: str, count: int):
                          progress=final_count,
                          finished_at=datetime.now().strftime("%H:%M:%S"))
             logger.info(f"Done — {final_count} profiles collected")
+            _meta_write(tid)
         except Exception as e:
             _task_update(tid, status="error", error=str(e),
                          finished_at=datetime.now().strftime("%H:%M:%S"))
             logger.error(f"Scrape failed: {e}")
+            _meta_write(tid)
 
     loop.run_until_complete(_run())
     loop.close()
@@ -212,6 +269,8 @@ async def create_task(
             "finished_at": None,
             "error": None,
         }
+
+    _meta_write(tid)
 
     t = threading.Thread(
         target=_scrape_thread,
