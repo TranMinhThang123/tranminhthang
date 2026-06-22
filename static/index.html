@@ -421,8 +421,22 @@ async function refreshTasks() {
     const list=await fetch('/api/tasks').then(r=>r.json());
     S.tasks={};list.forEach(t=>S.tasks[t.id]=t);
     renderTasks(list);updatePill(list);checkNotifs(list);
-    list.forEach(t=>{if(t.status==='running'||t.status==='awaiting_otp'||t.status==='queued')startProfPoll(t.id);});
+    list.forEach(t=>{
+      if(t.status==='running'||t.status==='awaiting_otp'||t.status==='queued')startProfPoll(t.id);
+      else if(S.profiles[t.id]===undefined)loadProfilesOnce(t.id);
+    });
   }catch(e){}
+}
+
+async function loadProfilesOnce(tid) {
+  if(S.profiles[tid]!==undefined)return;
+  S.profiles[tid]=null; // loading sentinel (falsy → renderTasks skips appendProfiles)
+  try{
+    const d=await fetch(`/api/tasks/${tid}/profiles`).then(r=>r.json());
+    S.profiles[tid]=d.profiles||[];
+    appendProfiles(tid,S.profiles[tid],new Set(),false);
+    const b=document.getElementById('pc-'+tid);if(b)b.textContent=S.profiles[tid].length;
+  }catch(e){delete S.profiles[tid];}
 }
 
 function startMainPoll() {
@@ -518,9 +532,14 @@ function startProfPoll(tid) {
 
 function appendProfiles(tid,profiles,openPids,fullReset) {
   const wrap=document.getElementById('pl-'+tid);if(!wrap)return;
-  if(!profiles.length){wrap.innerHTML='<div style="font-size:12px;color:var(--text3);padding:6px 0">No profiles yet…</div>';return;}
   if(fullReset){S.rendered[tid]=0;wrap.innerHTML='';}
+  if(!profiles||!profiles.length){
+    // Only show placeholder if nothing has been rendered yet — never wipe existing profiles
+    if(!S.rendered[tid])wrap.innerHTML='<div style="font-size:12px;color:var(--text3);padding:6px 0">No profiles yet…</div>';
+    return;
+  }
   const start=S.rendered[tid]||0;
+  if(start===0&&!fullReset)wrap.innerHTML=''; // clear placeholder before first real render
   if(start>=profiles.length)return;
   profiles.slice(start).forEach((p,i)=>{
     const key=tid+'-'+(start+i);
