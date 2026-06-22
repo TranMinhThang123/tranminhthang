@@ -112,7 +112,7 @@ class LinkedInScraper:
 
             # Inter-keyword delay
             if keyword != self.keywords[-1]:
-                await asyncio.sleep(random.uniform(10, 25))
+                await asyncio.sleep(random.uniform(20, 45))
 
         return results
 
@@ -166,7 +166,7 @@ class LinkedInScraper:
             if "linkedin.com/login" not in page.url and "search" not in page.url:
                 # After credential login we land on feed — navigate to search
                 await page.goto(search_url, wait_until="load", timeout=40000)
-            await asyncio.sleep(random.uniform(10,15))  # DEBUG: 60s to inspect DOM manually
+            await asyncio.sleep(random.uniform(20, 35))  # DEBUG: 60s to inspect DOM manually
             logger.info(f"Search page loaded: {page.url}")
 
             # Extra wait + scroll to trigger lazy-load of result cards
@@ -410,11 +410,11 @@ class LinkedInScraper:
             )
             if page_num > 1:
                 await page.goto(page_url, wait_until="load", timeout=40000)
-                await asyncio.sleep(random.uniform(10,15))  # debug: 60s wait for React render
+                await asyncio.sleep(random.uniform(20, 35))  # debug: 60s wait for React render
 
             # Scroll to trigger lazy-load of result cards
             for i in range(1, 3):
-                delay = random.uniform(3, 6)
+                delay = random.uniform(13, 26)
                 logger.debug(f"Search page scroll {i}/2 — waiting {delay:.1f}s")
                 await scroll_page_human(page, "down", 1500)
                 await asyncio.sleep(delay)
@@ -482,7 +482,7 @@ class LinkedInScraper:
             # Profile page was just (re)loaded — scroll down to lazy-load sections
             # before any interaction tries to find buttons/links.
             for i in range(1, 4):
-                delay = random.uniform(2, 4)
+                delay = random.uniform(12, 24)
                 logger.debug(f"Human simulation: pre-scroll {i}/3 — waiting {delay:.1f}s")
                 await scroll_page_human(page, "down", 1500)
                 await asyncio.sleep(delay)
@@ -522,12 +522,12 @@ class LinkedInScraper:
 
             logger.debug(f"Human simulation [activity]: clicking '{found_label}'")
             await btn.scroll_into_view_if_needed()
-            delay = random.uniform(0.8, 2.0)
+            delay = random.uniform(10.8, 22.0)
             logger.debug(f"Human simulation [activity]: pre-click delay {delay:.1f}s")
             await asyncio.sleep(delay)
             await btn.click()
             await page.wait_for_load_state("domcontentloaded", timeout=15000)
-            delay = random.uniform(1.5, 3.5)
+            delay = random.uniform(11.5, 23.5)
             logger.debug(f"Human simulation [activity]: reading delay {delay:.1f}s")
             await asyncio.sleep(delay)
             n_scroll = random.randint(1, 3)
@@ -535,7 +535,7 @@ class LinkedInScraper:
                 scroll_px = random.randint(400, 900)
                 logger.debug(f"Human simulation [activity]: scroll {i}/{n_scroll} — {scroll_px}px")
                 await scroll_page_human(page, "down", scroll_px)
-                delay = random.uniform(6.0, 7.5)
+                delay = random.uniform(16.0, 27.5)
                 logger.debug(f"Human simulation [activity]: post-scroll delay {delay:.1f}s")
                 await asyncio.sleep(delay)
             logger.debug("Human simulation [activity]: done")
@@ -545,7 +545,7 @@ class LinkedInScraper:
             if page.url != profile_url:
                 logger.debug("Human simulation [activity]: returning to profile")
                 await page.goto(profile_url, wait_until="domcontentloaded", timeout=20000)
-                await asyncio.sleep(random.uniform(1.0, 2.0))
+                await asyncio.sleep(random.uniform(11.0, 22.0))
 
     async def _interact_experience(self, page, profile_url: str) -> None:
         """50% chance: click a random company link from experience section, go back."""
@@ -558,7 +558,7 @@ class LinkedInScraper:
             scroll_px = random.randint(1500, 2500)
             logger.debug(f"Human simulation [experience]: scrolling {scroll_px}px to reveal section")
             await scroll_page_human(page, "down", scroll_px)
-            delay = random.uniform(2, 3)
+            delay = random.uniform(12, 23)
             logger.debug(f"Human simulation [experience]: load delay {delay:.1f}s")
             await asyncio.sleep(delay)
 
@@ -574,12 +574,12 @@ class LinkedInScraper:
             logger.debug(f"Human simulation [experience]: clicking company link {idx + 1}/{count}")
             target = company_links.nth(idx)
             await target.scroll_into_view_if_needed()
-            delay = random.uniform(0.8, 1.8)
+            delay = random.uniform(10.8, 21.8)
             logger.debug(f"Human simulation [experience]: pre-click delay {delay:.1f}s")
             await asyncio.sleep(delay)
             await target.click()
             await page.wait_for_load_state("domcontentloaded", timeout=15000)
-            delay = random.uniform(1.5, 3.5)
+            delay = random.uniform(11.5, 23.5)
             logger.debug(f"Human simulation [experience]: reading company page {delay:.1f}s")
             await asyncio.sleep(delay)
             n_scroll = random.randint(1, 3)
@@ -587,7 +587,7 @@ class LinkedInScraper:
                 scroll_px = random.randint(300, 700)
                 logger.debug(f"Human simulation [experience]: scroll {i}/{n_scroll} — {scroll_px}px on company page")
                 await scroll_page_human(page, "down", scroll_px)
-                delay = random.uniform(6.0, 7.0)
+                delay = random.uniform(16.0, 27.0)
                 logger.debug(f"Human simulation [experience]: post-scroll delay {delay:.1f}s")
                 await asyncio.sleep(delay)
             logger.debug("Human simulation [experience]: done")
@@ -597,7 +597,7 @@ class LinkedInScraper:
             if page.url != profile_url:
                 logger.debug("Human simulation [experience]: returning to profile")
                 await page.goto(profile_url, wait_until="domcontentloaded", timeout=20000)
-                await asyncio.sleep(random.uniform(1.0, 2.0))
+                await asyncio.sleep(random.uniform(11.0, 22.0))
 
     async def _interact_more_profiles(self, page, profile_url: str) -> None:
         """40% chance: click Show all on 'More profiles for you', scroll, go back."""
@@ -614,12 +614,12 @@ class LinkedInScraper:
 
             logger.debug("Human simulation [more-profiles]: clicking 'Show all more profiles for you'")
             await btn.scroll_into_view_if_needed()
-            delay = random.uniform(0.8, 2.0)
+            delay = random.uniform(10.8, 22.0)
             logger.debug(f"Human simulation [more-profiles]: pre-click delay {delay:.1f}s")
             await asyncio.sleep(delay)
             await btn.click()
             await page.wait_for_load_state("domcontentloaded", timeout=15000)
-            delay = random.uniform(1.5, 3.0)
+            delay = random.uniform(11.5, 23.0)
             logger.debug(f"Human simulation [more-profiles]: reading delay {delay:.1f}s")
             await asyncio.sleep(delay)
             n_scroll = random.randint(1, 3)
@@ -627,7 +627,7 @@ class LinkedInScraper:
                 scroll_px = random.randint(400, 800)
                 logger.debug(f"Human simulation [more-profiles]: scroll {i}/{n_scroll} — {scroll_px}px")
                 await scroll_page_human(page, "down", scroll_px)
-                delay = random.uniform(6.0, 7.0)
+                delay = random.uniform(16.0, 27.0)
                 logger.debug(f"Human simulation [more-profiles]: post-scroll delay {delay:.1f}s")
                 await asyncio.sleep(delay)
             logger.debug("Human simulation [more-profiles]: done")
@@ -649,11 +649,11 @@ class LinkedInScraper:
         logger.debug(f"Human simulation [feed]: navigating to feed, will scroll {n_scroll} times")
         try:
             await page.goto("https://www.linkedin.com/feed/", wait_until="domcontentloaded", timeout=20000)
-            await asyncio.sleep(random.uniform(2.0, 4.0))
+            await asyncio.sleep(random.uniform(12.0, 24.0))
             for i in range(1, n_scroll + 1):
                 scroll_px = random.randint(300, 800)
                 await scroll_page_human(page, "down", scroll_px)
-                delay = random.uniform(6.0, 10.0)
+                delay = random.uniform(16.0, 30.0)
                 logger.debug(f"Human simulation [feed]: scroll {i}/{n_scroll} — {scroll_px}px, waiting {delay:.1f}s")
                 await asyncio.sleep(delay)
             logger.debug("Human simulation [feed]: done")
