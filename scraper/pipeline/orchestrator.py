@@ -490,6 +490,7 @@ class LinkedInScraper:
             await self._interact_activity(page, profile_url)
             await self._interact_experience(page, profile_url)
             await self._interact_more_profiles(page, profile_url)
+            await self._interact_feed_visit(page)
         except Exception as e:
             logger.debug(f"Human simulation error (non-fatal): {e}")
             try:
@@ -637,6 +638,27 @@ class LinkedInScraper:
                 logger.debug("Human simulation [more-profiles]: returning to profile")
                 await page.goto(profile_url, wait_until="domcontentloaded", timeout=20000)
                 await think_pause(page, 1.0, 2.0)
+
+    async def _interact_feed_visit(self, page) -> None:
+        """40% chance: visit LinkedIn feed and scroll 5–20 times between profiles."""
+        roll = random.random()
+        if roll > 0.7:
+            logger.debug(f"Human simulation [feed]: skipped (roll={roll:.2f} > 0.40)")
+            return
+        n_scroll = random.randint(5, 20)
+        logger.debug(f"Human simulation [feed]: navigating to feed, will scroll {n_scroll} times")
+        try:
+            await page.goto("https://www.linkedin.com/feed/", wait_until="domcontentloaded", timeout=20000)
+            await asyncio.sleep(random.uniform(2.0, 4.0))
+            for i in range(1, n_scroll + 1):
+                scroll_px = random.randint(300, 800)
+                await scroll_page_human(page, "down", scroll_px)
+                delay = random.uniform(6.0, 10.0)
+                logger.debug(f"Human simulation [feed]: scroll {i}/{n_scroll} — {scroll_px}px, waiting {delay:.1f}s")
+                await asyncio.sleep(delay)
+            logger.debug("Human simulation [feed]: done")
+        except Exception as e:
+            logger.debug(f"Human simulation [feed]: error (non-fatal): {e}")
 
     async def _is_last_search_page(self, page) -> bool:
         """Return True when there is no Next button — meaning this is the last page."""
