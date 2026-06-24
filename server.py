@@ -409,17 +409,19 @@ async def _extract_jd_text(jd_text: str, jd_file) -> str:
 
 
 def _run_credibility_match(profiles_data: list, text: str) -> tuple[list, int]:
-    """Run credibility filter + matching pipeline. Returns (results, passed_count)."""
+    """Run matching pipeline. Returns (results, passed_count)."""
     from scraper.extractors.data_models import LinkedInProfile
     from matcher.normalizer.jd_parser import parse_jd
     from matcher.pipeline import MatchingPipeline, PipelineConfig
-    from credibility_filter.composite_scorer import CredibilityScorer
 
     profiles = [LinkedInProfile(**p) for p in profiles_data]
-    scorer = CredibilityScorer(mock_mode=True, enable_llm=False)
-    cred_map = {r.profile_id: r for r in scorer.score_batch(profiles)}
-    passed = [p for p in profiles
-              if cred_map[p.profile_id].verdict not in ("HARD_REJECT", "SOFT_REJECT")]
+
+    # --- Credibility Filter disabled ---
+    # scorer = CredibilityScorer(mock_mode=True, enable_llm=False)
+    # cred_map = {r.profile_id: r for r in scorer.score_batch(profiles)}
+    # passed = [p for p in profiles
+    #           if cred_map[p.profile_id].verdict not in ("HARD_REJECT", "SOFT_REJECT")]
+    passed = profiles
 
     results = []
     if passed:
@@ -428,17 +430,16 @@ def _run_credibility_match(profiles_data: list, text: str) -> tuple[list, int]:
                       title=lines[0] if lines else "Job Description",
                       company="Techcombank", description=text)
         pipeline = MatchingPipeline(PipelineConfig(
-            mock_mode=True, enable_llm=False,
+            mock_mode=False, enable_llm=False,
             bi_encoder_top_k=min(50, len(passed)),
             cross_encoder_top_k=min(20, len(passed)),
         ))
         for r in pipeline.run(jd, passed).final_shortlist:
-            cred = cred_map.get(r.profile_id)
             results.append({
                 "rank": r.rank, "profile_id": r.profile_id,
                 "name": r.candidate_name, "score": round(r.final_score, 1),
-                "credibility_verdict": cred.verdict if cred else "—",
-                "credibility_score": round(cred.final_score, 1) if cred else 0,
+                "credibility_verdict": "—",
+                "credibility_score": 0,
                 "skills_matched": r.top_matching_skills[:5] if r.top_matching_skills else [],
                 "skill_gaps": r.skill_gaps[:4] if r.skill_gaps else [],
                 "narrative": r.llm_narrative or "", "stage": r.stage_reached,
