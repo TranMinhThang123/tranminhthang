@@ -1,6 +1,6 @@
 .bot_profile_*/
 __pycache__/
 .env
-output/
+output*/
 note.md
 .vscode/
