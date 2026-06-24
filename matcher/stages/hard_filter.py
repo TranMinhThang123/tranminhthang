@@ -94,12 +94,14 @@ class HardFilter:
         rejection_reasons = []
         derived = self._normalizer._compute_derived_features(profile)
 
-        # Check 1: Minimum years of experience
+        # Check 1: Minimum years of experience (allow 1-year gap)
         if jd.hard_criteria.min_years_experience > 0:
             candidate_yoe = derived["total_years_experience"]
-            if candidate_yoe < jd.hard_criteria.min_years_experience:
+            threshold = max(0, jd.hard_criteria.min_years_experience - 1)
+            if candidate_yoe < threshold:
                 rejection_reasons.append(
-                    f"Insufficient experience: {candidate_yoe:.1f}y < {jd.hard_criteria.min_years_experience}y required"
+                    f"Insufficient experience: {candidate_yoe:.1f}y < {threshold:.0f}y threshold "
+                    f"(required {jd.hard_criteria.min_years_experience}y)"
                 )
 
         # Check 2: Required certifications — at least ONE of the listed certs (OR logic)

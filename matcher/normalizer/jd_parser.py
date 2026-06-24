@@ -11,11 +11,72 @@ from __future__ import annotations
 import re
 import os
 import uuid
+import json
 from pathlib import Path
 from typing import Optional
 from loguru import logger
 
 from matcher.models.data_models import JobDescription, HardCriteria
+
+try:
+    import anthropic
+    HAS_ANTHROPIC = True
+except ImportError:
+    HAS_ANTHROPIC = False
+
+_LLM_CLIENT: Optional[object] = None
+
+def _get_llm_client():
+    global _LLM_CLIENT
+    if _LLM_CLIENT is None and HAS_ANTHROPIC:
+        api_key = os.getenv("ANTHROPIC_API_KEY")
+        if api_key:
+            _LLM_CLIENT = anthropic.Anthropic(api_key=api_key)
+    return _LLM_CLIENT
+
+_JD_PARSE_PROMPT = """Extract structured information from the job description below.
+Return ONLY a JSON object with these fields (no markdown, no extra text):
+
+{
+  "min_years_experience": <integer, 0 if not specified>,
+  "education_level": <"bachelor" | "master" | "phd" | null>,
+  "required_certifications": [<list of certification names, empty if none>],
+  "required_skills": [<list of specific technical skills, tools, frameworks — max 20>],
+  "preferred_skills": [<nice-to-have skills — max 10>],
+  "domain": <"genai" | "nlp" | "cv" | "mlops" | "data_engineering" | "backend" | "frontend" | "devops" | "cloud" | "security" | "finance" | "other">
+}
+
+Rules:
+- Extract exact skill/tool names (e.g. "PyTorch", "Kubernetes", "LangChain", not vague terms like "AI knowledge")
+- min_years_experience: take the minimum number mentioned (e.g. "5-7 years" → 5)
+- Include programming languages, frameworks, databases, cloud platforms, methodologies
+- Separate required (mandatory) from preferred (nice-to-have) skills
+
+JOB DESCRIPTION:
+{jd_text}"""
+
+
+def _parse_jd_with_llm(jd_text: str) -> dict:
+    """Call LLM to extract structured JD info. Returns dict or empty dict on failure."""
+    client = _get_llm_client()
+    if not client:
+        return {}
+    try:
+        response = client.messages.create(
+            model="claude-haiku-4-5-20251001",
+            max_tokens=1024,
+            messages=[{
+                "role": "user",
+                "content": _JD_PARSE_PROMPT.format(jd_text=jd_text[:4000]),
+            }],
+        )
+        text = response.content[0].text.strip()
+        json_match = re.search(r"\{.*\}", text, re.DOTALL)
+        if json_match:
+            return json.loads(json_match.group())
+    except Exception as e:
+        logger.warning(f"LLM JD parsing failed: {e}")
+    return {}
 
 
 # Finance/banking domain keyword synonyms
@@ -205,24 +266,35 @@ def parse_jd(
     description: str,
     domain: str = "finance",
 ) -> JobDescription:
-    """Parse a raw Job Description into a structured JobDescription object."""
+    """Parse a raw Job Description into a structured JobDescription object.
 
-    min_years = extract_years_experience(description)
-    certs = extract_certifications(description)
-    edu_level = extract_education_level(description)
-    required_skills = extract_required_skills(description)
+    Uses LLM extraction when ANTHROPIC_API_KEY is available; falls back to
+    regex-based extraction otherwise.
+    """
+    llm_data = _parse_jd_with_llm(description)
 
-    hard_criteria = HardCriteria(
-        min_years_experience=min_years,
-        required_certifications=certs,
-        required_education_level=edu_level,
-        required_skills=required_skills,
-    )
-
-    logger.debug(
-        f"Parsed JD '{title}': {min_years}y exp, {len(certs)} certs, "
-        f"edu={edu_level}, {len(required_skills)} skills"
-    )
+    if llm_data:
+        logger.debug(f"LLM parsed JD '{title}': {llm_data.get('min_years_experience')}y exp, "
+                     f"{len(llm_data.get('required_skills', []))} skills")
+        hard_criteria = HardCriteria(
+            min_years_experience=float(llm_data.get("min_years_experience") or 0),
+            required_certifications=llm_data.get("required_certifications") or [],
+            required_education_level=llm_data.get("education_level"),
+            required_skills=llm_data.get("required_skills") or [],
+        )
+        # Store preferred skills in domain field for cross-encoder access
+        preferred = llm_data.get("preferred_skills") or []
+        inferred_domain = llm_data.get("domain") or domain
+    else:
+        logger.debug(f"Regex parsed JD '{title}' (LLM unavailable)")
+        hard_criteria = HardCriteria(
+            min_years_experience=extract_years_experience(description),
+            required_certifications=extract_certifications(description),
+            required_education_level=extract_education_level(description),
+            required_skills=extract_required_skills(description),
+        )
+        preferred = []
+        inferred_domain = domain
 
     return JobDescription(
         job_id=job_id,
@@ -230,7 +302,8 @@ def parse_jd(
         company=company,
         description=description,
         hard_criteria=hard_criteria,
-        domain=domain,
+        domain=inferred_domain,
+        preferred_skills=preferred,
     )
 
 

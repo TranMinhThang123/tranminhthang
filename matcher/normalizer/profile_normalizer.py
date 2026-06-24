@@ -132,6 +132,35 @@ class ProfileNormalizer:
 
         return edu_text
 
+    def compact_text(self, profile: LinkedInProfile) -> str:
+        """
+        Compact profile representation targeting ~60 tokens.
+        Used by bi-encoder and cross-encoder to stay within 128-token context.
+        Format: title | company | Xy exp | Skills: ... | Education: ...
+        """
+        title = profile.current_title or "N/A"
+        company = profile.current_company or "N/A"
+        yoe = profile.total_years_experience
+        top_skills = ", ".join(
+            normalize_skill(s.name) for s in profile.skills[:10]
+        ) or "N/A"
+        edu = "N/A"
+        for e in profile.education:
+            level = infer_education_level(e.degree or "")
+            if level != "unknown":
+                edu = f"{e.degree or level} {e.institution or ''}".strip()
+                break
+        certs = ", ".join(profile.certifications[:3]) if profile.certifications else ""
+        parts = [
+            f"{title} at {company}",
+            f"{yoe:.0f}y exp",
+            f"Skills: {top_skills}",
+            f"Edu: {edu}",
+        ]
+        if certs:
+            parts.append(f"Certs: {certs}")
+        return " | ".join(parts)
+
     def _compute_derived_features(self, profile: LinkedInProfile) -> dict:
         total_yoe = profile.total_years_experience
 

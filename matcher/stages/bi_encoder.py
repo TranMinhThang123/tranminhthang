@@ -80,14 +80,19 @@ class BiEncoder:
         return embedding.astype(np.float32)
 
     def encode_jd(self, jd: JobDescription) -> np.ndarray:
-        """Encode JD title + description into query vector."""
-        jd_text = f"{jd.title}\n{jd.description}"
-        return self._encode(jd_text)
+        """Compact JD query: title + required skills + min years (~40 tokens)."""
+        skills = ", ".join(jd.hard_criteria.required_skills[:8]) if jd.hard_criteria.required_skills else ""
+        yoe = f"{jd.hard_criteria.min_years_experience:.0f}+ years exp" if jd.hard_criteria.min_years_experience else ""
+        parts = [jd.title]
+        if skills:
+            parts.append(f"Skills: {skills}")
+        if yoe:
+            parts.append(yoe)
+        return self._encode(" | ".join(parts))
 
     def encode_profile(self, profile: LinkedInProfile) -> np.ndarray:
-        """Encode full profile narrative into candidate vector."""
-        normalized = self._normalizer.normalize(profile)
-        return self._encode(normalized["full_text"])
+        """Compact profile: title, company, skills, edu (~60 tokens)."""
+        return self._encode(self._normalizer.compact_text(profile))
 
     def build_index(self, profiles: list[LinkedInProfile]):
         """Pre-compute and index all candidate embeddings."""

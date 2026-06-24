@@ -17,23 +17,35 @@ Also computes section-by-section subscores for explainability.
 
 from __future__ import annotations
 import re
+import os
+import json
 import numpy as np
 from typing import Optional
 from loguru import logger
 
 try:
-    from sentence_transformers import CrossEncoder as SBertCrossEncoder
-    HAS_CROSS_ENCODER = True
+    import anthropic
+    HAS_ANTHROPIC = True
 except ImportError:
-    HAS_CROSS_ENCODER = False
+    HAS_ANTHROPIC = False
 
 from scraper.extractors.data_models import LinkedInProfile
 from matcher.models.data_models import JobDescription, MatchResult
 from matcher.normalizer.profile_normalizer import ProfileNormalizer, EDUCATION_LEVEL_HIERARCHY, infer_education_level
 from matcher.normalizer.jd_parser import FINANCE_TERM_ALIASES
 
+LLM_MODEL = "claude-haiku-4-5-20251001"
 
-CROSS_ENCODER_MODEL = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
+_LLM_SCORE_PROMPT = """You are a technical recruiter. Score how well this candidate matches the job.
+
+JOB: {jd_text}
+
+CANDIDATE: {profile_text}
+
+Return ONLY a JSON object (no markdown):
+{{"score": <integer 0-100>, "reason": "<one sentence>"}}
+
+Score guide: 90-100=perfect match, 70-89=strong, 50-69=partial, 30-49=weak, 0-29=no match."""
 
 # Banking sector scoring weights
 WEIGHTS = {
@@ -187,33 +199,54 @@ def _career_trajectory_score(profile: LinkedInProfile, derived: dict) -> float:
 
 class CrossEncoderReranker:
     """
-    Stage 3 reranker: combines cross-encoder scores with explicit
-    section-by-section scoring for banking context.
+    Stage 3 reranker: combines LLM holistic score with explicit
+    section-by-section scoring for interpretability.
     """
 
-    def __init__(self, model_name: str = CROSS_ENCODER_MODEL, mock_mode: bool = False):
-        self.model_name = model_name
+    def __init__(self, mock_mode: bool = False):
         self.mock_mode = mock_mode
-        self._model: Optional[object] = None
+        self._client: Optional[object] = None
         self._normalizer = ProfileNormalizer()
 
-        if not mock_mode and HAS_CROSS_ENCODER:
-            logger.info(f"Loading cross-encoder: {model_name}")
-            self._model = SBertCrossEncoder(model_name)
-            logger.info("Cross-encoder loaded")
+        if not mock_mode and HAS_ANTHROPIC:
+            api_key = os.getenv("ANTHROPIC_API_KEY")
+            if api_key:
+                self._client = anthropic.Anthropic(api_key=api_key)
+                logger.info(f"Cross-encoder LLM initialized: {LLM_MODEL}")
+            else:
+                logger.warning("ANTHROPIC_API_KEY not set — cross-encoder using keyword fallback")
 
-    def _cross_encoder_score(self, jd_text: str, profile_text: str) -> float:
-        """Get raw cross-encoder compatibility score (0-1)."""
-        if self.mock_mode or not HAS_CROSS_ENCODER or self._model is None:
-            # Deterministic mock: use text overlap as proxy
+    def _llm_score(self, jd_text: str, profile_text: str) -> tuple[float, str]:
+        """Call LLM to get holistic match score (0-1) + one-line reason."""
+        if self.mock_mode or self._client is None:
+            # Keyword overlap fallback
             jd_words = set(jd_text.lower().split())
             profile_words = set(profile_text.lower().split())
             overlap = len(jd_words & profile_words) / max(len(jd_words), 1)
-            return min(1.0, overlap * 2.5 + 0.3)
+            return min(1.0, overlap * 2.5 + 0.3), ""
 
-        score = self._model.predict([(jd_text, profile_text)])[0]
-        # Cross-encoder outputs logit; apply sigmoid
-        return float(1 / (1 + np.exp(-score)))
+        try:
+            resp = self._client.messages.create(
+                model=LLM_MODEL,
+                max_tokens=128,
+                messages=[{
+                    "role": "user",
+                    "content": _LLM_SCORE_PROMPT.format(
+                        jd_text=jd_text,
+                        profile_text=profile_text,
+                    ),
+                }],
+            )
+            text = resp.content[0].text.strip()
+            m = re.search(r"\{.*\}", text, re.DOTALL)
+            if m:
+                data = json.loads(m.group())
+                score = max(0, min(100, int(data.get("score", 50)))) / 100.0
+                reason = data.get("reason", "")
+                return score, reason
+        except Exception as e:
+            logger.warning(f"LLM score failed: {e}")
+        return 0.5, ""
 
     def rerank(
         self,
@@ -226,15 +259,23 @@ class CrossEncoderReranker:
         Returns top_k MatchResult objects sorted by final_score descending.
         """
         results = []
-        jd_text = f"{jd.title}\n{jd.description}"
+        # Compact JD query (~40 tokens) so pair fits in 128-token context
+        skills = ", ".join(jd.hard_criteria.required_skills[:8]) if jd.hard_criteria.required_skills else ""
+        yoe_str = f"{jd.hard_criteria.min_years_experience:.0f}+ years" if jd.hard_criteria.min_years_experience else ""
+        jd_compact_parts = [jd.title]
+        if skills:
+            jd_compact_parts.append(f"Skills: {skills}")
+        if yoe_str:
+            jd_compact_parts.append(yoe_str)
+        jd_text = " | ".join(jd_compact_parts)
 
-        for profile in profiles[:top_k * 2]:  # Process 2x top_k, then cut
+        for profile in profiles[:top_k]:
             normalized = self._normalizer.normalize(profile)
             derived = normalized["derived_features"]
-            profile_text = normalized["full_text"]
+            profile_text = self._normalizer.compact_text(profile)
 
-            # Cross-encoder holistic score
-            cross_score = self._cross_encoder_score(jd_text, profile_text)
+            # LLM holistic score
+            llm_score, llm_reason = self._llm_score(jd_text, profile_text)
 
             # Section-by-section scores
             skill_score, matched_skills, missing_skills = _skill_overlap_score(
@@ -247,7 +288,6 @@ class CrossEncoderReranker:
             cert_score = _certification_score(profile, jd)
             career_score = _career_trajectory_score(profile, derived)
 
-            # Weighted combination of section scores (interpretable part)
             section_score = (
                 skill_score * WEIGHTS["skills"] +
                 exp_score * WEIGHTS["experience"] +
@@ -256,8 +296,8 @@ class CrossEncoderReranker:
                 career_score * WEIGHTS["career_trajectory"]
             )
 
-            # Blend cross-encoder (40%) with section scoring (60%)
-            final_score = (cross_score * 0.4 + section_score * 0.6) * 100
+            # Blend: LLM (50%) + rule-based section scoring (50%)
+            final_score = (llm_score * 0.5 + section_score * 0.5) * 100
 
             results.append(MatchResult(
                 profile_id=profile.profile_id,
@@ -272,7 +312,8 @@ class CrossEncoderReranker:
                 final_score=round(final_score, 1),
                 top_matching_skills=matched_skills[:5],
                 skill_gaps=missing_skills[:5],
-                confidence=round((cross_score + section_score) / 2, 3),
+                llm_narrative=llm_reason,
+                confidence=round((llm_score + section_score) / 2, 3),
                 stage_reached="cross_encoder",
             ))
 

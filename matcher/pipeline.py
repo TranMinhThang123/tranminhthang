@@ -24,7 +24,6 @@ from matcher.normalizer.profile_normalizer import ProfileNormalizer
 from matcher.stages.hard_filter import HardFilter
 from matcher.stages.bi_encoder import BiEncoder
 from matcher.stages.cross_encoder import CrossEncoderReranker
-from matcher.stages.llm_verifier import LLMVerifier
 
 
 @dataclass
@@ -72,7 +71,6 @@ class MatchingPipeline:
         self._hard_filter = HardFilter(self._normalizer)
         self._bi_encoder = BiEncoder(mock_mode=self.config.mock_mode)
         self._cross_encoder = CrossEncoderReranker(mock_mode=self.config.mock_mode)
-        self._llm_verifier = LLMVerifier(mock_mode=self.config.mock_mode)
 
     def run(
         self,
@@ -117,22 +115,7 @@ class MatchingPipeline:
         cross_k = min(self.config.cross_encoder_top_k, len(top_profiles))
         cross_results = self._cross_encoder.rerank(jd, top_profiles, top_k=cross_k)
 
-        # --- STAGE 4: LLM Verification (top-N only) ---
-        if self.config.enable_llm and cross_results:
-            # Build profile lookup
-            profile_map = {p.profile_id: p for p in passed_profiles}
-            results_with_profiles = [
-                (profile_map[r.profile_id], r)
-                for r in cross_results
-                if r.profile_id in profile_map
-            ]
-            final_results = self._llm_verifier.verify_batch(
-                results_with_profiles,
-                jd,
-                top_n=self.config.llm_top_n,
-            )
-        else:
-            final_results = cross_results
+        final_results = cross_results
 
         latency_ms = (time.time() - start_time) * 1000
         logger.info(f"Pipeline completed in {latency_ms:.0f}ms")

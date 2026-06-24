@@ -40,10 +40,19 @@ from loguru import logger
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global _ACCOUNTS
+    global _ACCOUNTS, _PIPELINE
     _ACCOUNTS = _load_accounts()
     logger.info(f"Account pool ready: {len(_ACCOUNTS)} account(s)")
     _load_tasks_from_disk()
+
+    from matcher.pipeline import MatchingPipeline, PipelineConfig
+    logger.info("Loading matching models (bi-encoder + cross-encoder)...")
+    _PIPELINE = MatchingPipeline(PipelineConfig(
+        mock_mode=False, enable_llm=False,
+        bi_encoder_top_k=50,
+        cross_encoder_top_k=20,
+    ))
+    logger.info("Matching models ready")
     yield
 
 
@@ -56,6 +65,9 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 # ── Shared task store ─────────────────────────────────────────────────────────
 _TASKS: dict[str, dict] = {}
 _LOCK = threading.Lock()
+
+# ── Matching pipeline singleton (models loaded once at startup) ───────────────
+_PIPELINE = None
 
 # ── Account pool ──────────────────────────────────────────────────────────────
 # Each entry: {index, email, password, proxy, chrome_profile, lock}
@@ -408,43 +420,40 @@ async def _extract_jd_text(jd_text: str, jd_file) -> str:
     return text
 
 
-def _run_credibility_match(profiles_data: list, text: str) -> tuple[list, int]:
-    """Run matching pipeline. Returns (results, passed_count)."""
+def _run_match(profiles_data: list, text: str) -> tuple[list, int]:
+    """Run matching pipeline using the preloaded singleton. Returns (results, passed_count)."""
     from scraper.extractors.data_models import LinkedInProfile
     from matcher.normalizer.jd_parser import parse_jd
-    from matcher.pipeline import MatchingPipeline, PipelineConfig
 
-    profiles = [LinkedInProfile(**p) for p in profiles_data]
+    profiles = [LinkedInProfile(**{k: v for k, v in p.items() if k != "duration_s"})
+                for p in profiles_data]
 
-    # --- Credibility Filter disabled ---
-    # scorer = CredibilityScorer(mock_mode=True, enable_llm=False)
-    # cred_map = {r.profile_id: r for r in scorer.score_batch(profiles)}
-    # passed = [p for p in profiles
-    #           if cred_map[p.profile_id].verdict not in ("HARD_REJECT", "SOFT_REJECT")]
-    passed = profiles
+    lines = [l.strip() for l in text.splitlines() if l.strip()]
+    jd = parse_jd(
+        job_id=f"jd_{uuid.uuid4().hex[:6]}",
+        title=lines[0] if lines else "Job Description",
+        company="Techcombank",
+        description=text,
+    )
+
+    # Adjust top-k to actual pool size without rebuilding the pipeline
+    _PIPELINE._bi_encoder._index = None  # reset index so it rebuilds for this pool
+    _PIPELINE.config.bi_encoder_top_k  = min(50, len(profiles))
+    _PIPELINE.config.cross_encoder_top_k = min(20, len(profiles))
 
     results = []
-    if passed:
-        lines = [l.strip() for l in text.splitlines() if l.strip()]
-        jd = parse_jd(job_id=f"jd_{uuid.uuid4().hex[:6]}",
-                      title=lines[0] if lines else "Job Description",
-                      company="Techcombank", description=text)
-        pipeline = MatchingPipeline(PipelineConfig(
-            mock_mode=False, enable_llm=False,
-            bi_encoder_top_k=min(50, len(passed)),
-            cross_encoder_top_k=min(20, len(passed)),
-        ))
-        for r in pipeline.run(jd, passed).final_shortlist:
-            results.append({
-                "rank": r.rank, "profile_id": r.profile_id,
-                "name": r.candidate_name, "score": round(r.final_score, 1),
-                "credibility_verdict": "—",
-                "credibility_score": 0,
-                "skills_matched": r.top_matching_skills[:5] if r.top_matching_skills else [],
-                "skill_gaps": r.skill_gaps[:4] if r.skill_gaps else [],
-                "narrative": r.llm_narrative or "", "stage": r.stage_reached,
-            })
-    return results, len(passed)
+    for r in _PIPELINE.run(jd, profiles).final_shortlist:
+        results.append({
+            "rank": r.rank,
+            "profile_id": r.profile_id,
+            "name": r.candidate_name,
+            "score": round(r.final_score, 1),
+            "skills_matched": r.top_matching_skills[:5] if r.top_matching_skills else [],
+            "skill_gaps": r.skill_gaps[:4] if r.skill_gaps else [],
+            "narrative": r.llm_narrative or "",
+            "stage": r.stage_reached,
+        })
+    return results, len(profiles)
 
 
 def _collect_all_profiles_deduped() -> tuple[list, int]:
@@ -488,12 +497,12 @@ async def run_match(
     with _LOCK:
         profiles_data = list(task["profiles"])
     if not profiles_data:
-        return {"results": [], "stats": {"total": 0, "passed_credibility": 0, "shortlist": 0}}
+        return {"results": [], "stats": {"total": 0, "matched": 0, "shortlist": 0}}
 
-    results, passed_count = _run_credibility_match(profiles_data, text)
+    results, passed_count = _run_match(profiles_data, text)
     return {
         "results": results,
-        "stats": {"total": len(profiles_data), "passed_credibility": passed_count, "shortlist": len(results)},
+        "stats": {"total": len(profiles_data), "matched": passed_count, "shortlist": len(results)},
         "jd_title": text.splitlines()[0][:80] if text else "",
     }
 
@@ -509,15 +518,15 @@ async def run_match_all(
 
     profiles_data, total_scraped = _collect_all_profiles_deduped()
     if not profiles_data:
-        return {"results": [], "stats": {"total": 0, "passed_credibility": 0, "shortlist": 0,
+        return {"results": [], "stats": {"total": 0, "matched": 0, "shortlist": 0,
                                          "duplicates_hidden": 0}}
 
-    results, passed_count = _run_credibility_match(profiles_data, text)
+    results, passed_count = _run_match(profiles_data, text)
     return {
         "results": results,
         "stats": {
             "total": len(profiles_data),
-            "passed_credibility": passed_count,
+            "matched": passed_count,
             "shortlist": len(results),
             "duplicates_hidden": total_scraped - len(profiles_data),
         },

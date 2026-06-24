@@ -18,6 +18,7 @@ class JobDescription(BaseModel):
     description: str
     hard_criteria: HardCriteria = Field(default_factory=HardCriteria)
     domain: str = "finance"
+    preferred_skills: list[str] = Field(default_factory=list)
 
 
 class SubScore(BaseModel):
