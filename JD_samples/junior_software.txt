@@ -1,0 +1,17 @@
+Job Description
+
+    Support senior developers and team lead to build features according to business requirements.
+    Write design documents.
+    Fix bugs and build feature changes as required.
+    Monitor code performance and support senior developers/ team lead to optimize performance.
+
+Requirements
+
+    College or university graduated, major in computer science or IT or equivalent.
+    At least 1 year of experience in the applying position.
+    Knowledge of object-oriented programming and .NET (C#)
+    Proficient in using Visual Studio or Microsoft technology, HTML5, CSS3, JavaScript is an advantage.
+    Good learning and research abilities
+    Having a sense of responsibility, persistence
+    Able to work independently and in a team.
+    Basic spoken and written English. (Good at Chinese is a big plus)

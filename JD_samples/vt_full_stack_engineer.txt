@@ -1,0 +1,51 @@
+MÔ TẢ CÔNG VIỆC
+
+• Lập trình và tối ưu hóa giao diện ứng dụng web.
+
+• Phát triển các ứng dụng backend Java, Go (API, Process).
+
+• Thiết kế hệ thống, cơ sở dữ liệu, xây dựng và tối ưu hệ thống dựa trên kiến trúc microservices.
+
+• Tham gia phân tích yêu cầu, đề xuất giải pháp kỹ thuật và cải thiện hiệu năng hệ thống.
+
+
+YÊU CẦU CÔNG VIỆC
+
+• Tốt nghiệp Đại học chính quy loại Khá trở lên, chuyên ngành Công nghệ thông tin, Kỹ thuật phần mềm,... các chuyên ngành liên quan đến vị trí công việc.
+
+• Có chứng chỉ tiếng anh TOEIC tối thiểu 650 hoặc các chứng chỉ tiếng Anh quốc tế tương đương.
+
+• Có kinh nghiệm làm việc với framework Vue.js hoặc ReactJS – tối thiểu 1 năm.
+
+• Có kinh nghiệm với Vue 3 Composition API, TanStack Query, Tanstack Router, Zustand, Redux.
+
+• Có kinh nghiệm sử dụng Tailwind CSS, PrimeVue, shadcn/ui, Ant Design.
+
+• Có kinh nghiệm phát triển backend với Java Spring Boot, Go.
+
+• Có kinh nghiệm thiết kế REST API, GraphQL hoặc gRPC.
+
+• Có kinh nghiệm làm việc với database như PostgreSQL, MySQL, MongoDB, MongoDB, Elasticsearch hoặc Redis.
+
+• Biết sử dụng các công cụ như: Git, Maven, công cụ quản lý lỗi và một trong các công cụ lập trình IntelliJ, Visual Studio Code, Atom
+
+
+Ưu tiên
+
+• Có kinh nghiệm hoặc hiểu biết về Docker, Kubernetes, CI/CD.
+
+• Có kinh nghiệm trong việc cấu hình web server sử dụng NGINX
+
+• Hiểu authentication và authorization: OAuth2, OIDC, JWT, SSO, RBAC hoặc ABAC.
+
+• Có kinh nghiệm tích hợp hệ thống qua API, webhook, message queue hoặc event-driven architecture.
+
+• Có hiểu biết về Kafka, RabbitMQ hoặc hệ thống message queue là lợi thế.
+
+• Có hiểu biết về AI API, LLM, chatbot hoặc model serving là lợi thế
+
+• Có hiểu biết về API Gateway, rate limit, audit log, service security là lợi thế.
+
+• Có khả năng đọc hiểu tài liệu kỹ thuật cơ bản bằng tiếng Anh.
+
+• Chủ động, ham học hỏi và có tinh thần trách nhiệm trong công việc.

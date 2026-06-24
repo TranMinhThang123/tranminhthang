@@ -1,0 +1,31 @@
+ MÔ TẢ CÔNG VIỆC
+Phát triển các tính năng giao diện người dùng.
+Lập trình các Landing page/ Microsite từ file thiết kế Figma.
+Có thể sử dụng thành thạo HTML, CSS, JS, Bootstrap, Tailwind CSS. Tối ưu code HTML/CSS theo chuẩn W3C, Responsive website để hỗ trợ chạy trên nhiều thiết bị và trình duyệt khác nhau.
+Tạo hiệu ứng cho website sử dụng CSS3, HTML5 và Jquery.
+Có kỹ năng xử lý UI/UX theo yêu cầu của sản phẩm.
+Lập trình UI/UX kết nối API sử dụng Reactjs.
+Xây dựng và phát triển các sản phẩm hoặc hệ thống có số lượng người dùng cao.
+Chịu trách nhiệm về chất lượng, trải nghiệm người dùng, thẩm mỹ của sản phẩm trong khi sản phẩm hoạt động.
+Tham mưu, tư vấn về chất lượng, thẩm mỹ, trải nghiệm người dùng về các sản phẩm.
+ YÊU CẦU
+Tốt nghiệp chuyên ngành CNTT hoặc chuyên ngành liên quan.
+Có tư duy thẩm mỹ tốt.
+Có kinh nghiệm làm việc với Reactjs từ 1 năm kinh nghiệm.
+Nắm rõ kiến thức về Redux#, hoặc Redux saga, Redux toolkit.
+Đã biết và làm việc thân thiện với cái api.
+Hiểu rõ vẫn hành của javascript dom, promise, async.
+Biết framework nextjs là một lợi thế.
+Đã từng dùng các liberary Ui như Boostrap, Antd design, Material, Argon, Jquery…vv
+Có khả năng research tài liệu và đọc tài liệu.
+Biết rõ cái thẻ meata, font, layout.
+Biết CSS, Scss….vv và hiểu rõ các thuộc tính.
+ Quyền lợi
+Thu nhập thoả thuận dựa trên năng lực ứng viên.
+13 tháng lương, package 2000$/năm và các chế độ thưởng theo dự án, mức độ thành công của các sản phẩm nghiên cứu.
+Được hưởng 12 ngày nghỉ phép và 15 ngày nghỉ hưởng nguyên lương gồm 11 ngày nghỉ lễ tết, 3 ngày nghỉ mát và 1 ngày sáng tạo hàng năm.
+Được hưởng các chế độ BHXH, BHYT và BHTN theo Quy định và chế độ bảo hiểm riêng của Tập Đoàn Viettel.
+Được trực tiếp tham gia quá trình nghiên cứu, thiết kế và chế tạo các sản phẩm công nghệ cao trong lĩnh vực công nghiệp quốc phòng; các sản phẩm có định hướng nghiên cứu dài hạn.
+Có cơ hội được làm việc cùng với nhiều chuyên gia, đối tác nước ngoài, tham gia các hội nghị khoa học quốc tế trong các lĩnh vực công nghiệp quốc phòng.
+Được cử đi đào tạo, nâng cao trình độ chuyên môn và kỹ năng phục vụ công việc trong và ngoài nước.
+Có cơ hội chuyển Quân nhân chuyên nghiệp/ Sỹ quan thuộc Bộ quốc phòng Việt Nam.
