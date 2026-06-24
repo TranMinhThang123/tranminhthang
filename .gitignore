@@ -6,3 +6,4 @@ note.md
 .vscode/
 results.json
 dataset*/
+*report.json
