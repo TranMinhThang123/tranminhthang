@@ -20,7 +20,7 @@ Pipeline logic mirrors server.py:_run_credibility_match exactly:
   - mock_mode=False  (real bi-encoder + cross-encoder models)
   - enable_llm=False
 
-Metrics: nDCG@5, nDCG@10, Precision@3, Precision@5, Recall@5, Recall@10, MRR
+Metrics: nDCG@5, nDCG@10, Precision@3, Precision@5, Recall@3, Recall@5, MRR
 """
 
 from __future__ import annotations
@@ -134,8 +134,8 @@ def _evaluate_one(
     ndcg10 = ndcg_at_k(ranked_ids, gt_graded, k=10)
     p3     = precision_at_k(ranked_ids, gt_binary, k=3)
     p5     = precision_at_k(ranked_ids, gt_binary, k=5)
+    r3     = recall_at_k(ranked_ids, gt_binary, k=3)
     r5     = recall_at_k(ranked_ids, gt_binary, k=5)
-    r10    = recall_at_k(ranked_ids, gt_binary, k=10)
     mrr    = mean_reciprocal_rank([ranked_ids], [gt_binary])
 
     top5 = [
@@ -161,8 +161,8 @@ def _evaluate_one(
         "ndcg_at_10": round(ndcg10, 4),
         "precision_at_3": round(p3, 4),
         "precision_at_5": round(p5, 4),
+        "recall_at_3": round(r3, 4),
         "recall_at_5": round(r5, 4),
-        "recall_at_10": round(r10, 4),
         "mrr": round(mrr, 4),
         "latency_ms": round(latency_ms, 1),
         "top_5": top5,
@@ -175,7 +175,7 @@ def _print_report(results: list[dict], save_path: Path | None = None):
         return
 
     METRICS = ["ndcg_at_5", "ndcg_at_10", "precision_at_3", "precision_at_5",
-               "recall_at_5", "recall_at_10", "mrr"]
+               "recall_at_3", "recall_at_5", "mrr"]
 
     pool_size = results[0].get("pool_size", "?")
     print(f"\n{'='*115}")
@@ -224,7 +224,7 @@ def _print_report(results: list[dict], save_path: Path | None = None):
         domain_groups[r["domain"]].append(r)
 
     print(f"\nDOMAIN BREAKDOWN")
-    print(f"{'Domain':<22} {'JDs':>4}  {'nDCG@5':>7} {'nDCG@10':>8} {'P@5':>6} {'Recall@10':>10} {'MRR':>6}")
+    print(f"{'Domain':<22} {'JDs':>4}  {'nDCG@5':>7} {'nDCG@10':>8} {'P@5':>6} {'Recall@5':>9} {'MRR':>6}")
     print("-" * 70)
     for domain, grp in sorted(domain_groups.items()):
         g = len(grp)
@@ -233,7 +233,7 @@ def _print_report(results: list[dict], save_path: Path | None = None):
             f"  {sum(r['ndcg_at_5'] for r in grp)/g:>7.4f}"
             f" {sum(r['ndcg_at_10'] for r in grp)/g:>8.4f}"
             f" {sum(r['precision_at_5'] for r in grp)/g:>6.4f}"
-            f" {sum(r['recall_at_10'] for r in grp)/g:>10.4f}"
+            f" {sum(r['recall_at_5'] for r in grp)/g:>9.4f}"
             f" {sum(r['mrr'] for r in grp)/g:>6.4f}"
         )
 
@@ -243,8 +243,8 @@ def _print_report(results: list[dict], save_path: Path | None = None):
     print(f"  Mean nDCG@10:     {avgs['ndcg_at_10']:.4f}")
     print(f"  Mean Precision@3: {avgs['precision_at_3']:.4f}")
     print(f"  Mean Precision@5: {avgs['precision_at_5']:.4f}")
+    print(f"  Mean Recall@3:    {avgs['recall_at_3']:.4f}")
     print(f"  Mean Recall@5:    {avgs['recall_at_5']:.4f}")
-    print(f"  Mean Recall@10:   {avgs['recall_at_10']:.4f}")
     print(f"  Mean MRR:         {avgs['mrr']:.4f}")
     print(f"  Avg Latency:      {avg_lat:.0f} ms/JD")
     print()
