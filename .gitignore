@@ -4,3 +4,5 @@ __pycache__/
 output*/
 note.md
 .vscode/
+results.json
+dataset*/
