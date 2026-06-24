@@ -35,8 +35,8 @@ from matcher.models.data_models import JobDescription, MatchResult
 from matcher.normalizer.profile_normalizer import ProfileNormalizer
 
 
-MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
-EMBEDDING_DIM = 384
+MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+EMBEDDING_DIM = 384  # paraphrase-multilingual-MiniLM-L12-v2 outputs 384D
 
 
 def cosine_similarity_numpy(a: np.ndarray, b: np.ndarray) -> float:

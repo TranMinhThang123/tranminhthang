@@ -33,7 +33,7 @@ from matcher.normalizer.profile_normalizer import ProfileNormalizer, EDUCATION_L
 from matcher.normalizer.jd_parser import FINANCE_TERM_ALIASES
 
 
-CROSS_ENCODER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+CROSS_ENCODER_MODEL = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
 
 # Banking sector scoring weights
 WEIGHTS = {
