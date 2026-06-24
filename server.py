@@ -392,6 +392,81 @@ async def get_profiles(tid: str):
     }
 
 
+async def _extract_jd_text(jd_text: str, jd_file) -> str:
+    text = jd_text.strip()
+    if not text and jd_file:
+        suffix = Path(jd_file.filename).suffix.lower()
+        raw = await jd_file.read()
+        if suffix == ".docx":
+            import docx
+            with tempfile.NamedTemporaryFile(suffix=".docx", delete=False) as tmp:
+                tmp.write(raw); tmp_path = tmp.name
+            doc = docx.Document(tmp_path); os.unlink(tmp_path)
+            text = "\n".join(p.text for p in doc.paragraphs if p.text.strip())
+        else:
+            text = raw.decode("utf-8", errors="replace")
+    return text
+
+
+def _run_credibility_match(profiles_data: list, text: str) -> tuple[list, int]:
+    """Run credibility filter + matching pipeline. Returns (results, passed_count)."""
+    from scraper.extractors.data_models import LinkedInProfile
+    from matcher.normalizer.jd_parser import parse_jd
+    from matcher.pipeline import MatchingPipeline, PipelineConfig
+    from credibility_filter.composite_scorer import CredibilityScorer
+
+    profiles = [LinkedInProfile(**p) for p in profiles_data]
+    scorer = CredibilityScorer(mock_mode=True, enable_llm=False)
+    cred_map = {r.profile_id: r for r in scorer.score_batch(profiles)}
+    passed = [p for p in profiles
+              if cred_map[p.profile_id].verdict not in ("HARD_REJECT", "SOFT_REJECT")]
+
+    results = []
+    if passed:
+        lines = [l.strip() for l in text.splitlines() if l.strip()]
+        jd = parse_jd(job_id=f"jd_{uuid.uuid4().hex[:6]}",
+                      title=lines[0] if lines else "Job Description",
+                      company="Techcombank", description=text)
+        pipeline = MatchingPipeline(PipelineConfig(
+            mock_mode=True, enable_llm=False,
+            bi_encoder_top_k=min(50, len(passed)),
+            cross_encoder_top_k=min(20, len(passed)),
+        ))
+        for r in pipeline.run(jd, passed).final_shortlist:
+            cred = cred_map.get(r.profile_id)
+            results.append({
+                "rank": r.rank, "profile_id": r.profile_id,
+                "name": r.candidate_name, "score": round(r.final_score, 1),
+                "credibility_verdict": cred.verdict if cred else "—",
+                "credibility_score": round(cred.final_score, 1) if cred else 0,
+                "skills_matched": r.top_matching_skills[:5] if r.top_matching_skills else [],
+                "skill_gaps": r.skill_gaps[:4] if r.skill_gaps else [],
+                "narrative": r.llm_narrative or "", "stage": r.stage_reached,
+            })
+    return results, len(passed)
+
+
+def _collect_all_profiles_deduped() -> tuple[list, int]:
+    """Return (deduped_profiles_data, total_scraped) across all completed tasks."""
+    with _LOCK:
+        all_tasks = list(_TASKS.values())
+    seen: set = set()
+    deduped: list = []
+    total = 0
+    for task in all_tasks:
+        if not task.get("profiles"):
+            continue
+        for p in task.get("profiles", []):
+            total += 1
+            key = p.get("profile_id") or p.get("profile_url") or p.get("full_name")
+            if key and key in seen:
+                continue
+            if key:
+                seen.add(key)
+            deduped.append(p)
+    return deduped, total
+
+
 @app.post("/api/tasks/{tid}/match")
 async def run_match(
     tid: str,
@@ -405,78 +480,45 @@ async def run_match(
     if task["status"] != "completed":
         raise HTTPException(400, "Task not completed yet")
 
-    text = jd_text.strip()
-    if not text and jd_file:
-        suffix = Path(jd_file.filename).suffix.lower()
-        raw = await jd_file.read()
-        if suffix == ".docx":
-            import docx
-            with tempfile.NamedTemporaryFile(suffix=".docx", delete=False) as tmp:
-                tmp.write(raw)
-                tmp_path = tmp.name
-            doc = docx.Document(tmp_path)
-            os.unlink(tmp_path)
-            text = "\n".join(p.text for p in doc.paragraphs if p.text.strip())
-        else:
-            text = raw.decode("utf-8", errors="replace")
-
+    text = await _extract_jd_text(jd_text, jd_file)
     if not text:
         raise HTTPException(400, "JD text or file required")
 
-    from scraper.extractors.data_models import LinkedInProfile
-    from matcher.normalizer.jd_parser import parse_jd
-    from matcher.pipeline import MatchingPipeline, PipelineConfig
-    from credibility_filter.composite_scorer import CredibilityScorer
-
     with _LOCK:
         profiles_data = list(task["profiles"])
-
     if not profiles_data:
         return {"results": [], "stats": {"total": 0, "passed_credibility": 0, "shortlist": 0}}
 
-    profiles = [LinkedInProfile(**p) for p in profiles_data]
+    results, passed_count = _run_credibility_match(profiles_data, text)
+    return {
+        "results": results,
+        "stats": {"total": len(profiles_data), "passed_credibility": passed_count, "shortlist": len(results)},
+        "jd_title": text.splitlines()[0][:80] if text else "",
+    }
 
-    scorer = CredibilityScorer(mock_mode=True, enable_llm=False)
-    cred_results = scorer.score_batch(profiles)
-    cred_map = {r.profile_id: r for r in cred_results}
-    passed = [p for p in profiles
-              if cred_map[p.profile_id].verdict not in ("HARD_REJECT", "SOFT_REJECT")]
 
-    results = []
-    if passed:
-        lines = [l.strip() for l in text.splitlines() if l.strip()]
-        title = lines[0] if lines else "Job Description"
-        jd = parse_jd(job_id=f"jd_{uuid.uuid4().hex[:6]}", title=title,
-                      company="Techcombank", description=text)
+@app.post("/api/match/all")
+async def run_match_all(
+    jd_text: str = Form(""),
+    jd_file: Optional[UploadFile] = File(None),
+):
+    text = await _extract_jd_text(jd_text, jd_file)
+    if not text:
+        raise HTTPException(400, "JD text or file required")
 
-        pipeline = MatchingPipeline(PipelineConfig(
-            mock_mode=True, enable_llm=False,
-            bi_encoder_top_k=min(50, len(passed)),
-            cross_encoder_top_k=min(20, len(passed)),
-        ))
-        match_result = pipeline.run(jd, passed)
+    profiles_data, total_scraped = _collect_all_profiles_deduped()
+    if not profiles_data:
+        return {"results": [], "stats": {"total": 0, "passed_credibility": 0, "shortlist": 0,
+                                         "duplicates_hidden": 0}}
 
-        for r in match_result.final_shortlist:
-            cred = cred_map.get(r.profile_id)
-            results.append({
-                "rank": r.rank,
-                "profile_id": r.profile_id,
-                "name": r.candidate_name,
-                "score": round(r.final_score, 1),
-                "credibility_verdict": cred.verdict if cred else "—",
-                "credibility_score": round(cred.final_score, 1) if cred else 0,
-                "skills_matched": r.top_matching_skills[:5] if r.top_matching_skills else [],
-                "skill_gaps": r.skill_gaps[:4] if r.skill_gaps else [],
-                "narrative": r.llm_narrative or "",
-                "stage": r.stage_reached,
-            })
-
+    results, passed_count = _run_credibility_match(profiles_data, text)
     return {
         "results": results,
         "stats": {
-            "total": len(profiles),
-            "passed_credibility": len(passed),
+            "total": len(profiles_data),
+            "passed_credibility": passed_count,
             "shortlist": len(results),
+            "duplicates_hidden": total_scraped - len(profiles_data),
         },
         "jd_title": text.splitlines()[0][:80] if text else "",
     }

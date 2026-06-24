@@ -323,9 +323,9 @@ textarea.form-input{resize:vertical;min-height:120px;border-radius:var(--rs)}
   <div class="pg">
     <div class="pg-title">Dashboard</div>
     <div class="stats-grid">
-      <div class="stat-c"><div class="stat-lbl">Profiles Today</div><div class="stat-val" id="d-total">0</div><div class="stat-sub">across all tasks</div></div>
+      <div class="stat-c"><div class="stat-lbl">Unique Profiles</div><div class="stat-val" id="d-total">0</div><div class="stat-sub" id="d-total-sub">across all tasks</div></div>
+      <div class="stat-c"><div class="stat-lbl">Duplicates Hidden</div><div class="stat-val" id="d-dups">0</div><div class="stat-sub" id="d-dups-sub">across all tasks</div></div>
       <div class="stat-c"><div class="stat-lbl">Tasks</div><div class="stat-val" id="d-tasks">0</div><div class="stat-sub">total sessions</div></div>
-      <div class="stat-c"><div class="stat-lbl">Active</div><div class="stat-val" id="d-active">0</div><div class="stat-sub">running now</div></div>
       <div class="stat-c"><div class="stat-lbl">Avg Time / Profile</div><div class="stat-val" id="d-avg">—</div><div class="stat-sub">extraction seconds</div></div>
     </div>
     <div class="dash-card">
@@ -549,7 +549,7 @@ function appendProfiles(tid,profiles,openPids,fullReset) {
   S.rendered[tid]=profiles.length;
 }
 
-function buildProfItem(p,key,isOpen) {
+function buildProfItem(p,key,isOpen,taskKeyword) {
   const name=p.full_name||'—';
   const ini=name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
   const role=[p.current_title,p.current_company].filter(Boolean).join(' @ ');
@@ -582,6 +582,7 @@ function buildProfItem(p,key,isOpen) {
     <div class="pi-right">
       <span class="pi-loc">${esc(p.location||'')}</span>
       ${p.duration_s?`<span class="dur-tag">⏱ ${p.duration_s}s</span>`:''}
+      ${taskKeyword?`<span style="font-size:10px;color:var(--text3);background:var(--bg3);padding:2px 8px;border-radius:var(--rpill);border:1px solid var(--border)">🔍 ${esc(taskKeyword)}</span>`:''}
       ${liBtn}
       <span class="pi-arr">▼</span>
     </div>
@@ -605,14 +606,33 @@ function buildProfItem(p,key,isOpen) {
 
 function renderDashboard() {
   const tasks=Object.values(S.tasks);
-  const total=tasks.reduce((s,t)=>s+t.progress,0);
-  const active=tasks.filter(t=>t.status==='running'||t.status==='awaiting_otp').length;
-  let dsum=0,dcnt=0;
-  Object.values(S.profiles).forEach(arr=>{if(!arr)return;arr.forEach(p=>{if(p.duration_s>0){dsum+=p.duration_s;dcnt++;}});});
-  document.getElementById('d-total').textContent=total;
+
+  // ── Dedup across all tasks by profile_id → profile_url → full_name ──
+  const seen=new Map();  // dedup key → true
+  const unique=[];       // [{p, kw}] — first occurrence wins
+  let totalScraped=0, dsum=0, dcnt=0;
+  Object.entries(S.profiles).forEach(([tid,arr])=>{
+    if(!arr)return;
+    const kw=S.tasks[tid]?.keyword||tid;
+    arr.forEach(p=>{
+      totalScraped++;
+      const key=p.profile_id||p.profile_url||p.full_name||null;
+      if(key){if(seen.has(key))return;seen.set(key,true);}
+      unique.push({p,kw});
+      if(p.duration_s>0){dsum+=p.duration_s;dcnt++;}
+    });
+  });
+  const dupCount=totalScraped-unique.length;
+
+  // ── Stats ──
+  document.getElementById('d-total').textContent=unique.length;
+  document.getElementById('d-total-sub').textContent=totalScraped>0?`${totalScraped} scraped in total`:'across all tasks';
+  document.getElementById('d-dups').textContent=dupCount;
+  document.getElementById('d-dups-sub').textContent=dupCount>0?`from ${totalScraped} total scraped`:'no duplicates found';
   document.getElementById('d-tasks').textContent=tasks.length;
-  document.getElementById('d-active').textContent=active;
   document.getElementById('d-avg').textContent=dcnt?(dsum/dcnt).toFixed(1)+'s':'—';
+
+  // ── Keyword progress ──
   const kwEl=document.getElementById('dash-kw');
   kwEl.innerHTML=tasks.length?tasks.map(t=>{
     const pct=Math.round(t.progress/Math.max(t.total,1)*100);
@@ -624,16 +644,15 @@ function renderDashboard() {
       <div class="kw-cnt">${t.progress}/${t.total}</div>
     </div>`;
   }).join(''):'<div class="empty"><div class="empty-icon">📭</div><div class="empty-title">No tasks yet</div></div>';
-  const all=[];
-  Object.entries(S.profiles).forEach(([tid,arr])=>{if(!arr)return;const kw=S.tasks[tid]?.keyword||tid;arr.forEach(p=>all.push({p,kw}));});
+
+  // ── Recent unique profiles (newest first) ──
   const actEl=document.getElementById('dash-act');
-  actEl.innerHTML=all.length?all.slice(-20).reverse().map(({p,kw})=>`
-    <div class="act-item">
-      <div class="act-dot"></div>
-      <div class="act-text">${esc(p.full_name||'—')} <span style="color:var(--text3)">·</span> ${esc(p.current_title||'—')}</div>
-      <div class="act-kw">${esc(kw)}</div>
-      ${p.duration_s?`<div class="act-dur">⏱ ${p.duration_s}s</div>`:''}
-    </div>`).join(''):'<div class="empty"><div class="empty-title">No profiles scraped yet</div></div>';
+  if(unique.length){
+    actEl.innerHTML=[...unique].reverse()
+      .map(({p,kw},i)=>buildProfItem(p,'dash-'+i,false,kw)).join('');
+  }else{
+    actEl.innerHTML='<div class="empty"><div class="empty-title">No profiles scraped yet</div></div>';
+  }
 }
 
 function updatePill(list) {
@@ -661,20 +680,46 @@ async function submitOtp(tid) {
   r.ok?toast('OTP submitted','success'):toast('OTP failed','error');
 }
 
+function _dedupeStats(tasks) {
+  const seen=new Set();let total=0,unique=0;
+  tasks.forEach(t=>{
+    (S.profiles[t.id]||[]).forEach(p=>{
+      total++;
+      const k=p.profile_id||p.profile_url||p.full_name;
+      if(!k||!seen.has(k)){if(k)seen.add(k);unique++;}
+    });
+  });
+  return{total,unique,dups:total-unique};
+}
+
 function populateMatchSelect() {
   const sel=document.getElementById('task-sel');
   const done=Object.values(S.tasks).filter(t=>t.status==='completed');
-  sel.innerHTML='<option value="">— Select a completed task —</option>'+
+  const allTasks=Object.values(S.tasks);
+  const ds=_dedupeStats(allTasks);
+  const allLabel=allTasks.length
+    ?`⚡ All tasks — ${ds.unique} unique profile${ds.unique!==1?'s':''}${ds.dups?` · ${ds.dups} duplicate${ds.dups!==1?'s':''} hidden`:''}`
+    :'⚡ All tasks — no profiles yet';
+  sel.innerHTML=`<option value="">— Select task or all profiles —</option>`+
+    `<option value="__all__">${allLabel}</option>`+
     done.map(t=>`<option value="${t.id}">${esc(t.keyword)} (${t.progress} profiles · ${t.started_at})</option>`).join('');
   if(window._pendingMid){sel.value=window._pendingMid;window._pendingMid=null;onTaskSel();}
 }
 
 function onTaskSel() {
   const tid=document.getElementById('task-sel').value;
-  const t=S.tasks[tid];
-  document.getElementById('task-sel-hint').textContent=t?`${t.progress} profiles scraped`:'';
-  document.getElementById('jd-card').style.display=t?'block':'none';
-  document.getElementById('match-run-wrap').style.display=t?'block':'none';
+  let hint='';
+  if(tid==='__all__'){
+    const ds=_dedupeStats(Object.values(S.tasks));
+    const taskCount=Object.values(S.tasks).length;
+    hint=`${ds.unique} unique profile${ds.unique!==1?'s':''} across ${taskCount} task${taskCount!==1?'s':''}${ds.dups?` · ${ds.dups} duplicate${ds.dups!==1?'s':''} excluded`:''}`;
+  }else if(tid){
+    const t=S.tasks[tid];
+    hint=t?`${t.progress} profiles scraped`:'';
+  }
+  document.getElementById('task-sel-hint').textContent=hint;
+  document.getElementById('jd-card').style.display=tid?'block':'none';
+  document.getElementById('match-run-wrap').style.display=tid?'block':'none';
   document.getElementById('match-results').style.display='none';
 }
 
@@ -712,7 +757,8 @@ async function runMatch() {
   const fd=new FormData();
   if(pTab)fd.append('jd_text',txt);else fd.append('jd_file',finp.files[0]);
   try{
-    const res=await fetch(`/api/tasks/${tid}/match`,{method:'POST',body:fd});
+    const url=tid==='__all__'?'/api/match/all':`/api/tasks/${tid}/match`;
+    const res=await fetch(url,{method:'POST',body:fd});
     if(!res.ok){const e=await res.json();throw new Error(e.detail||res.statusText);}
     const d=await res.json();S.lastMatch=d;renderMatchResults(d);
     toast(`Matching complete — ${d.results.length} candidates`,'success');
@@ -720,18 +766,40 @@ async function runMatch() {
   btn.disabled=false;btn.textContent='⚡ Run Credibility Filter + Matching';
 }
 
+function findProfileById(pid) {
+  for(const arr of Object.values(S.profiles)){
+    if(!arr)continue;
+    const p=arr.find(x=>x.profile_id===pid||x.profile_url===pid);
+    if(p)return p;
+  }
+  return null;
+}
+
 function renderMatchResults(d) {
   document.getElementById('match-results').style.display='block';
   const s=d.stats;
+  const dupCard=s.duplicates_hidden!=null
+    ?`<div class="stat-c"><div class="stat-lbl">Duplicates Hidden</div><div class="stat-val">${s.duplicates_hidden}</div><div class="stat-sub">before matching</div></div>`
+    :'';
+  const cols=dupCard?'repeat(4,1fr)':'repeat(3,1fr)';
+  document.getElementById('match-stats').style.gridTemplateColumns=cols;
   document.getElementById('match-stats').innerHTML=`
-    <div class="stat-c"><div class="stat-lbl">Total</div><div class="stat-val">${s.total}</div></div>
+    <div class="stat-c"><div class="stat-lbl">Unique Profiles</div><div class="stat-val">${s.total}</div></div>
     <div class="stat-c"><div class="stat-lbl">Passed Credibility</div><div class="stat-val">${s.passed_credibility}</div></div>
-    <div class="stat-c"><div class="stat-lbl">Shortlist</div><div class="stat-val">${s.shortlist}</div></div>`;
+    <div class="stat-c"><div class="stat-lbl">Shortlist</div><div class="stat-val">${s.shortlist}</div></div>
+    ${dupCard}`;
   document.getElementById('match-list').innerHTML=d.results.length?d.results.map(r=>{
     const rc=r.rank===1?'gold':r.rank===2?'silver':r.rank===3?'bronze':'';
     const sc=r.score>=70?'var(--green)':r.score>=50?'var(--yellow)':'#f87171';
     const st=(r.skills_matched||[]).map(s=>`<span class="rtag rtag-g">✓ ${esc(s)}</span>`).join('');
     const gt=(r.skill_gaps||[]).map(s=>`<span class="rtag rtag-r">✗ ${esc(s)}</span>`).join('');
+    const fp=findProfileById(r.profile_id);
+    const profToggle=fp?`
+      <div class="tog" onclick="togEl(this)" style="margin:0 14px">
+        <span class="tog-label">👤 Full Profile</span>
+        <span class="tog-right"><span class="tog-arr">▼</span></span>
+      </div>
+      <div class="tog-body" style="padding:0 2px 10px">${buildProfItem(fp,'mr-'+r.rank,false)}</div>`:'';
     return`<div class="result-card">
       <div class="result-top">
         <div class="result-rank ${rc}">#${r.rank}</div>
@@ -742,6 +810,7 @@ function renderMatchResults(d) {
       </div>
       <div class="result-tags">${st}${gt}</div>
       ${r.narrative?`<div style="padding:0 14px 10px;font-size:12px;color:var(--text2)">${esc(r.narrative)}</div>`:''}
+      ${profToggle}
     </div>`;
   }).join(''):'<div class="empty"><div class="empty-icon">🔍</div><div class="empty-title">No candidates matched</div></div>';
 }
