@@ -4,6 +4,8 @@
 
 Hệ thống AI tuyển dụng tự động cho ngành ngân hàng: scrape hồ sơ LinkedIn theo từ khóa, lọc độ tin cậy của profile, và xếp hạng ứng viên theo Job Description bằng pipeline 4 tầng.
 
+**🌐 Demo:** [https://illustration-processed-flag-described.trycloudflare.com](https://illustration-processed-flag-described.trycloudflare.com)
+
 ---
 
 ## Mục lục
@@ -265,3 +267,11 @@ Kiến trúc phân tầng toàn hệ thống, component diagram, luồng dữ li
 `TLDG-TCB-RECRUIT-AI-001 · v1.0`
 
 Phương pháp sinh dữ liệu đánh giá (54 JDs × ~540 candidates), IR pooling methodology, kết quả nDCG/MRR/Precision/Recall, phân tích theo domain, error analysis, và khuyến nghị cải thiện.
+
+---
+
+## Changelog
+
+| Ngày | Thay đổi |
+|------|----------|
+| 2026-06-26 | Cập nhật URL demo: `https://thickness-eastern-effectively-intervention.trycloudflare.com` → `https://illustration-processed-flag-described.trycloudflare.com` (lỗi kỹ thuật tunnel) |
