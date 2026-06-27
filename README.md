@@ -4,7 +4,7 @@
 
 Hệ thống AI tuyển dụng tự động cho ngành ngân hàng: scrape hồ sơ LinkedIn theo từ khóa, lọc độ tin cậy của profile, và xếp hạng ứng viên theo Job Description bằng pipeline 4 tầng.
 
-**🌐 Demo:** [https://illustration-processed-flag-described.trycloudflare.com](https://illustration-processed-flag-described.trycloudflare.com)
+**🌐 Demo:** [https://rose-directory-supervisors-tyler.trycloudflare.com ](https://rose-directory-supervisors-tyler.trycloudflare.com )
 
 ---
 
